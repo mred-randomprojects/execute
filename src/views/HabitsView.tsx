@@ -807,6 +807,9 @@ export function HabitsView({
   trendRange,
   onTrendRange,
   onStripDays,
+  archivedCount,
+  showArchived,
+  onToggleArchived,
 }: {
   /** Active habits, then active KPIs, then the archive — the order the cursor walks. */
   habits: Habit[];
@@ -827,6 +830,10 @@ export function HabitsView({
   onTrendRange: (r: TrendRange) => void;
   /** How many days the strip shows now that it has measured itself — what ←/→ can reach. */
   onStripDays: (n: number) => void;
+  /** Archived rows are folded away by default; `habits` only carries them when unfolded. */
+  archivedCount: number;
+  showArchived: boolean;
+  onToggleArchived: () => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const stripDays = stripDaysFor(useElementWidth(listRef));
@@ -947,7 +954,7 @@ export function HabitsView({
       )}
 
       <div className="flex flex-col">
-        {habits.length === 0 ? (
+        {habits.length === 0 && archivedCount === 0 ? (
           <div className="rounded-lg border border-dashed border-line px-4 py-10 text-center text-[13px] text-ink-faint">
             Press <span className="kbd">n</span> to add a habit, or <span className="kbd">k</span> for a KPI — a number to
             log each day, like a symptom or a score.
@@ -978,10 +985,17 @@ export function HabitsView({
                 {grouped(kpis)}
               </>
             )}
-            {archived.length > 0 && (
-              <div className="eyebrow mt-6 mb-1 px-3">Archived</div>
+            {archivedCount > 0 && (
+              <button
+                tabIndex={-1}
+                onClick={onToggleArchived}
+                className="eyebrow mt-6 mb-1 self-start px-3 text-ink-faint hover:text-ink-soft"
+                title={showArchived ? "Hide the archived habits and KPIs" : "Show the archived habits and KPIs"}
+              >
+                {showArchived ? "▾" : "▸"} Archived ({archivedCount})
+              </button>
             )}
-            {archived.map(row)}
+            {showArchived && archived.map(row)}
           </div>
         )}
       </div>

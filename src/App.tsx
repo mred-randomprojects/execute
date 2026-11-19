@@ -801,14 +801,17 @@ export function App() {
   useEffect(() => setHabitDayOffset((o) => Math.min(o, habitStripDays - 1)), [habitStripDays]);
   const [habitTrendRange, setHabitTrendRange] = useState<TrendRange>("3m");
   const habitsActive = view === "habits" && !reviewActive;
-  // The order the view shows them in: habits, then KPIs, then the archive.
+  // The archive stays folded unless asked for: archived rows were cluttering the list (19 nov).
+  const [habitShowArchived, setHabitShowArchived] = useState(false);
+  const habitArchivedCount = useMemo(() => state.habits.filter((h) => h.archivedAt != null).length, [state.habits]);
+  // The order the view shows them in: habits, then KPIs, then the archive (only when unfolded).
   const habitList = useMemo(
     () => [
       ...state.habits.filter((h) => h.archivedAt == null && h.measure == null),
       ...state.habits.filter((h) => h.archivedAt == null && h.measure != null),
-      ...state.habits.filter((h) => h.archivedAt != null),
+      ...(habitShowArchived ? state.habits.filter((h) => h.archivedAt != null) : []),
     ],
-    [state.habits]
+    [state.habits, habitShowArchived]
   );
   useEffect(() => {
     const ids = habitList.map((h) => h.id);
@@ -3234,6 +3237,9 @@ export function App() {
                 trendRange={habitTrendRange}
                 onTrendRange={setHabitTrendRange}
                 onStripDays={setHabitStripDays}
+                archivedCount={habitArchivedCount}
+                showArchived={habitShowArchived}
+                onToggleArchived={() => setHabitShowArchived((v) => !v)}
               />
             ) : view === "trash" ? (
               <TrashView

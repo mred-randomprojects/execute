@@ -2709,7 +2709,10 @@ describe("Habits", () => {
     blurActive();
     fireEvent.keyDown(document.body, { key: "Backspace" });
     await waitFor(() => expect(getState().habits[0].archivedAt).not.toBeNull());
-    expect(screen.getByText("Archived")).toBeTruthy();
+    // The archive is folded away: the habit leaves the list until it's unfolded.
+    expect(screen.queryByText("Floss")).toBeNull();
+    fireEvent.click(screen.getByText(/Archived \(1\)/));
+    expect(await screen.findByText("Floss")).toBeTruthy();
     fireEvent.keyDown(document.body, { key: "Backspace" });
     expect(await screen.findByText("Delete this habit?")).toBeTruthy();
     fireEvent.keyDown(screen.getByText("Delete habit"), { key: "Enter" });
