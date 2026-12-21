@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Task } from "../types";
+import type { Task, TaskId } from "../types";
 import { WAITING_STALE_DAYS } from "../types";
 import { countAll, isOpen } from "../store/tasks";
 import { copyText } from "../ui/clipboard";
@@ -261,44 +261,87 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
   const rowRef = useRef<HTMLDivElement>(null);
 
   // Swipe (touch viewer only). The row follows the finger sideways; past
-  // SWIPE_PX on release it reports the direction. `touch-action: pan-y` leaves
-  // vertical scrolling to the browser, so only sideways moves reach us.
+  // SWIPE_PX on release it reports the direction. Touch goes through native
+  // listeners with `passive: false`, so a sideways move can cancel the page's
+  // own scroll and gestures (iOS Safari ignored the earlier pointer-event
+  // version: it kept the touch for itself). The mouse (desktop browser) uses
+  // pointer events.
   const swipeOn = ed.swipe != null && !editing;
   const [dx, setDx] = useState(0);
-  const gesture = useRef<{ x: number; y: number; sideways: boolean | null } | null>(null);
+  const gesture = useRef<{ x: number; y: number; dx: number; sideways: boolean | null } | null>(null);
   // A swipe ends with a click on the row; that click must not open the sheet.
   const swallowClick = useRef(false);
+  const swipeRef = useRef(ed.swipe);
+  swipeRef.current = ed.swipe;
+  const swipe = useRef({
+    begin(x: number, y: number) {
+      gesture.current = { x, y, dx: 0, sideways: null };
+    },
+    /** True when the move is ours (sideways): the caller cancels the browser's. */
+    move(x: number, y: number): boolean {
+      const g = gesture.current;
+      if (g == null) return false;
+      const mx = x - g.x;
+      const my = y - g.y;
+      if (g.sideways == null) {
+        if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my)) g.sideways = true;
+        else if (Math.abs(my) > 8) g.sideways = false;
+      }
+      if (g.sideways !== true) return false;
+      g.dx = Math.max(-160, Math.min(160, mx));
+      setDx(g.dx);
+      return true;
+    },
+    end(id: TaskId) {
+      const g = gesture.current;
+      gesture.current = null;
+      if (g?.sideways !== true) return;
+      swallowClick.current = true;
+      // Some browsers send no click after a cancelled touch: don't swallow the next real tap.
+      setTimeout(() => (swallowClick.current = false), 400);
+      setDx(0);
+      if (g.dx >= SWIPE_PX) swipeRef.current?.(id, "right");
+      else if (g.dx <= -SWIPE_PX) swipeRef.current?.(id, "left");
+    },
+    cancel() {
+      gesture.current = null;
+      setDx(0);
+    },
+  }).current;
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!swipeOn || el == null) return;
+    const start = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (e.touches.length === 1 && t != null) swipe.begin(t.clientX, t.clientY);
+    };
+    const move = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t != null && swipe.move(t.clientX, t.clientY) && e.cancelable) e.preventDefault();
+    };
+    const end = () => swipe.end(task.id);
+    const cancel = () => swipe.cancel();
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", cancel);
+    return () => {
+      el.removeEventListener("touchstart", start);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", cancel);
+    };
+  }, [swipeOn, swipe, task.id]);
   const swipeHandlers = swipeOn
     ? {
         onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
-          gesture.current = { x: e.clientX, y: e.clientY, sideways: null };
+          if (e.pointerType === "mouse") swipe.begin(e.clientX, e.clientY);
         },
         onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
-          const g = gesture.current;
-          if (g == null) return;
-          const mx = e.clientX - g.x;
-          const my = e.clientY - g.y;
-          if (g.sideways == null) {
-            if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) {
-              g.sideways = true;
-              e.currentTarget.setPointerCapture?.(e.pointerId);
-            } else if (Math.abs(my) > 10) g.sideways = false;
-          }
-          if (g.sideways === true) setDx(Math.max(-160, Math.min(160, mx)));
+          if (e.pointerType === "mouse") swipe.move(e.clientX, e.clientY);
         },
         onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
-          const g = gesture.current;
-          gesture.current = null;
-          if (g?.sideways !== true) return;
-          swallowClick.current = true;
-          const moved = e.clientX - g.x;
-          setDx(0);
-          if (moved >= SWIPE_PX) ed.swipe?.(task.id, "right");
-          else if (moved <= -SWIPE_PX) ed.swipe?.(task.id, "left");
-        },
-        onPointerCancel: () => {
-          gesture.current = null;
-          setDx(0);
+          if (e.pointerType === "mouse") swipe.end(task.id);
         },
       }
     : {};
@@ -342,10 +385,8 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
           ed.touch ? "min-w-0 flex-1 text-[15px] leading-[22px]" : "flex-1 text-[14px]",
           peeking
             ? "whitespace-pre-wrap [overflow-wrap:anywhere]"
-            : ed.touch
-              ? // Two lines at most: a task reads as one row; the sheet has the rest.
-                "line-clamp-2 [overflow-wrap:anywhere]"
-              : "truncate",
+            : // One line, on the phone too: a task is a row; the sheet has the rest.
+              "truncate",
           peeking && !ed.touch ? "leading-relaxed" : "",
           task.completed || wontDo
             ? "text-ink-faint line-through"
@@ -595,7 +636,6 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
         ].join(" ")}
         style={{
           paddingLeft: `${depth * 22 + 6}px`,
-          ...(swipeOn ? { touchAction: "pan-y" } : {}),
           ...(dx !== 0 ? { transform: `translateX(${dx}px)`, background: "var(--bg)" } : {}),
         }}
       >
@@ -649,10 +689,11 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
           <>
             {title}
             {/* Beside the title, not under it: one task, one row. */}
-            <div className="flex max-w-[34%] shrink-0 flex-wrap items-center justify-end gap-1 pt-[3px] empty:hidden">
+            <div className="flex max-w-[34%] shrink-0 items-center justify-end gap-1 overflow-hidden pt-[3px] empty:hidden">
               {meta}
             </div>
-            {caret}
+            {/* No caret on touch: a target that small sat next to the checkbox.
+                Subtasks show and hide from the left-swipe panel. */}
           </>
         ) : (
           <>

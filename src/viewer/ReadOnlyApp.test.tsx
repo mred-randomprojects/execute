@@ -55,10 +55,11 @@ describe("the phone's Today", () => {
 describe("swiping a task on the phone", () => {
   const swipe = (text: string, dx: number) => {
     const row = screen.getByText(text).closest("[draggable]") as HTMLElement;
-    fireEvent.pointerDown(row, { clientX: 100, clientY: 10, pointerId: 1 });
-    fireEvent.pointerMove(row, { clientX: 100 + dx / 2, clientY: 10, pointerId: 1 });
-    fireEvent.pointerMove(row, { clientX: 100 + dx, clientY: 10, pointerId: 1 });
-    fireEvent.pointerUp(row, { clientX: 100 + dx, clientY: 10, pointerId: 1 });
+    const at = (x: number) => ({ touches: [{ clientX: x, clientY: 10 }] });
+    fireEvent.touchStart(row, at(100));
+    fireEvent.touchMove(row, at(100 + dx / 2));
+    fireEvent.touchMove(row, at(100 + dx));
+    fireEvent.touchEnd(row, { touches: [] });
     fireEvent.click(row); // the click that ends every swipe
   };
 
@@ -153,6 +154,7 @@ describe("habits on the phone", () => {
     const onHabit = vi.fn();
     const today = todayISO(null);
     renderApp({ ...emptyState(), habits: [habit("Stretch", 5)] }, { onHabit });
+    fireEvent.click(screen.getByText("Habits")); // folded by default
 
     fireEvent.click(screen.getByRole("button", { pressed: false, name: /Stretch/ }));
     expect(onHabit).toHaveBeenLastCalledWith("Stretch", today, "done");
@@ -181,6 +183,7 @@ describe("habits on the phone", () => {
     const onHabitNote = vi.fn();
     const today = todayISO(null);
     renderApp({ ...emptyState(), habits: [habit("Veggies", 5)] }, { onHabitNote });
+    fireEvent.click(screen.getByText("Habits"));
 
     fireEvent.click(screen.getByLabelText("Veggies: add a note for today"));
     const field = screen.getByPlaceholderText(/A line about today/);
@@ -197,6 +200,7 @@ describe("habits on the phone", () => {
 
     cleanup();
     renderApp({ ...emptyState(), habits: [{ ...habit("Veggies", 5), notes: { [today]: "Carrots" } }] });
+    fireEvent.click(screen.getByText("Habits"));
     expect(screen.getByLabelText("Veggies: edit today’s note")).toBeTruthy();
     expect(screen.getByText("Carrots")).toBeTruthy();
   });
@@ -205,6 +209,7 @@ describe("habits on the phone", () => {
     const today = todayISO(null);
     const done = { ...habit("Stretch", 5), checks: { [today]: "done" as const } };
     renderApp({ ...emptyState(), habits: [done, habit("Read", 5)] });
+    fireEvent.click(screen.getByText("Habits"));
     expect(screen.queryByText("Stretch")).toBeNull();
     fireEvent.click(screen.getByText(/1 answered today/));
     expect(screen.getByText("Stretch")).toBeTruthy();
@@ -213,6 +218,7 @@ describe("habits on the phone", () => {
   it("a habit born today isn't asked about yesterday", () => {
     renderApp({ ...emptyState(), habits: [habit("Floss", 0)] });
     expect(screen.queryByText(/not logged/)).toBeNull();
+    fireEvent.click(screen.getByText("Habits"));
     expect(screen.getByText("Floss")).toBeTruthy();
   });
 });
