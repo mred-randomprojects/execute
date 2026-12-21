@@ -157,6 +157,15 @@ describe("habits on the phone", () => {
     expect(screen.getByText("Carrots")).toBeTruthy();
   });
 
+  it("answered habits step out of today's list until asked for", () => {
+    const today = todayISO(null);
+    const done = { ...habit("Stretch", 5), checks: { [today]: "done" as const } };
+    renderApp({ ...emptyState(), habits: [done, habit("Read", 5)] });
+    expect(screen.queryByText("Stretch")).toBeNull();
+    fireEvent.click(screen.getByText(/1 answered today/));
+    expect(screen.getByText("Stretch")).toBeTruthy();
+  });
+
   it("a habit born today isn't asked about yesterday", () => {
     renderApp({ ...emptyState(), habits: [habit("Floss", 0)] });
     expect(screen.queryByText(/not logged/)).toBeNull();

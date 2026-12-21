@@ -396,7 +396,7 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
       {/* The deferral ledger, in the ordinary list — not just inside the review.
           Only while the task is still open: once it's resolved the history is
           a curiosity, and the row has enough on it already. */}
-      {isOpen(task) && !editing && <DeferralBadges task={task} />}
+      {isOpen(task) && !editing && <DeferralBadges task={task} loudOnly={ed.touch} />}
 
       {task.estimatedMinutes != null && isOpen(task) && !editing && (
         <BlockPips minutes={task.estimatedMinutes} className="opacity-80" />
@@ -595,7 +595,7 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
           <>
             {title}
             {/* Beside the title, not under it: one task, one row. */}
-            <div className="flex max-w-[42%] shrink-0 flex-wrap items-center justify-end gap-1 pt-[3px] empty:hidden">
+            <div className="flex max-w-[34%] shrink-0 flex-wrap items-center justify-end gap-1 pt-[3px] empty:hidden">
               {meta}
             </div>
             {caret}

@@ -30,6 +30,9 @@ export function PhoneHabits({
   // every habit, each needing its own tap before the tasks.
   const [reviewYesterday, setReviewYesterday] = useState(false);
   const [open, setOpen] = useState(true);
+  // Answered habits step out of the list (twelve rows filled a phone's first
+  // screen); "N done" brings them back.
+  const [showAnswered, setShowAnswered] = useState(false);
   // KPIs want a number, and the phone can't log one yet — yes/no habits only.
   const yesNo = habits.filter((h) => h.measure == null);
   const todayList = habitsToLog(yesNo, today);
@@ -37,6 +40,8 @@ export function PhoneHabits({
   const unloggedYesterday = yesNo.filter((h) => pendingOn(h, yesterday));
   if (todayList.length === 0 && unloggedYesterday.length === 0) return null;
   const doneToday = todayList.filter((h) => markOn(h, today) === "done").length;
+  const answered = todayList.filter((h) => markOn(h, today) != null);
+  const listed = showAnswered ? todayList : todayList.filter((h) => markOn(h, today) == null || h.id === noting);
 
   return (
     <section aria-label="Habits" className="mb-5">
@@ -114,7 +119,7 @@ export function PhoneHabits({
           </button>
           {open && (
             <ul className="flex flex-col divide-y divide-line">
-              {todayList.map((h) => {
+              {listed.map((h) => {
                 const mark = markOn(h, today);
                 const done = mark === "done";
                 const name = h.name || "Untitled habit";
@@ -165,6 +170,17 @@ export function PhoneHabits({
                   </li>
                 );
               })}
+              {answered.length > 0 && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setShowAnswered((v) => !v)}
+                    className="w-full px-1 py-2 text-left text-[13px] text-ink-faint"
+                  >
+                    {showAnswered ? "Hide answered" : `✓ ${answered.length} answered today — show`}
+                  </button>
+                </li>
+              )}
             </ul>
           )}
         </>

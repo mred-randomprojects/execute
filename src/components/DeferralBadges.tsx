@@ -14,11 +14,14 @@ import { deferralBadges } from "../store/deferral";
 export function DeferralBadges({
   task,
   className = "",
+  loudOnly = false,
 }: {
   task: Task;
   className?: string;
+  /** Only the escalated chips: a phone row has no room for the quiet ones (the sheet shows them). */
+  loudOnly?: boolean;
 }) {
-  const badges = deferralBadges(task);
+  const badges = deferralBadges(task).filter((b) => !loudOnly || b.tone === "loud");
   if (badges.length === 0) return null;
   return (
     <>
