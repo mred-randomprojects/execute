@@ -22,6 +22,8 @@ User manual: `README.md`. Recent work: `tail -n 20 bitacora.md`.
 | Themes | `src/theme.css` (default Carbon, dark; theme is per device, not synced). Sharp edges: `tailwind.config.ts` sets every radius to 0, `full` included | — |
 | Phone swipes | `TaskRow.tsx` (gesture, `ed.swipe`), `ReadOnlyApp.tsx` (Decide panel, undo); drop = `setWontDo` in `intents.ts` | — |
 
+Phone UI without Firebase: `pnpm dev`, open `/phone-demo.html` (`src/viewer/PhoneDemo.tsx`, made-up data, real intents). Swipes use native touch listeners (`passive: false`): iOS Safari ignored the pointer-event version. The header pads `env(safe-area-inset-top)` because `viewport-fit=cover` draws the home-screen app under the status bar.
+
 Commands: `npx tsc --noEmit -p .` · `npx vitest run --reporter=dot` · `pnpm dev`.
 Phone edits are idempotent intents (`src/viewer/intents.ts`): the viewer re-applies
 pending ones over every fresh view, so a non-idempotent edit would duplicate.
