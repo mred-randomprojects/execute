@@ -137,8 +137,12 @@ list and the badge. Delete takes two steps and can still be undone with ⌘z.
 ## On the phone (v1.2, schema v20)
 
 The web companion loads the `habits` collection. On Today it shows the
-day's habits as tap-to-check chips. Yesterday's unlogged habits get a
-"Yesterday's habits?" card with ✓ Did it and × buttons. Each tap is an
+day's habits as a vertical checklist (a row each, ✎ at the right). Yesterday's
+unlogged habits fold into one line, "Yesterday: N habits not logged", with
+**Didn't track** (marks them all "not today" in one write; that scores exactly
+like unlogged, so it only clears the question) and **Review** (the per-habit
+✓ Did it / ×). Before December 2026 that card listed every habit, which after
+days away meant a tap per habit before the first task. Each tap is an
 idempotent intent (`viewer/intents.ts` `setHabitMark`), stamped on that day
 alone and written as a guarded patch. So the phone and the desktop can mark
 the same habit at once: different days both survive, and on the same day the
@@ -190,8 +194,8 @@ and reading them back over time is the point.
 - **Reading it from outside:** `notes: { "YYYY-MM-DD": "…" }` on
   `users/{uid}/habits/{id}`.
 
-On the phone, ✎ beside a habit's chip writes today's note, and today's notes
-show under the chips (yes/no habits only, like the rest of the phone's habits).
+On the phone, ✎ beside a habit writes today's note, and the note shows under
+the habit's name (yes/no habits only, like the rest of the phone's habits).
 
 ## Categories (v26)
 

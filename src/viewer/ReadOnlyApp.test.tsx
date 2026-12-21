@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ReadOnlyApp } from "./ReadOnlyApp";
 import { makeTask } from "../store/tasks";
 import { todayISO, addDays } from "../store/dates";
@@ -113,12 +113,27 @@ describe("habits on the phone", () => {
     fireEvent.click(screen.getByRole("button", { pressed: false, name: /Stretch/ }));
     expect(onHabit).toHaveBeenLastCalledWith("Stretch", today, "done");
 
-    expect(screen.getByText("Yesterday’s habits?")).toBeTruthy();
+    // Yesterday folds into one line; Review opens the per-habit yes and no.
+    expect(screen.getByText("1 habit not logged")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
     fireEvent.click(screen.getByLabelText("Stretch: not yesterday"));
     expect(onHabit).toHaveBeenLastCalledWith("Stretch", addDays(today, -1), "missed");
   });
 
-  it("✎ writes today's note on a habit, and today's notes read back under the chips", () => {
+  it("clears all of yesterday's unlogged habits with one tap, in one write", () => {
+    const onHabits = vi.fn();
+    const today = todayISO(null);
+    renderApp({ ...emptyState(), habits: [habit("Stretch", 5), habit("Read", 5)] }, { onHabits });
+    fireEvent.click(screen.getByRole("button", { name: "Didn’t track" }));
+    const yesterday = addDays(today, -1);
+    expect(onHabits).toHaveBeenCalledTimes(1);
+    expect(onHabits).toHaveBeenLastCalledWith([
+      { id: "Stretch", date: yesterday, mark: "missed" },
+      { id: "Read", date: yesterday, mark: "missed" },
+    ]);
+  });
+
+  it("✎ writes today's note on a habit, and today's notes read back under the habit", () => {
     const onHabitNote = vi.fn();
     const today = todayISO(null);
     renderApp({ ...emptyState(), habits: [habit("Veggies", 5)] }, { onHabitNote });
@@ -139,12 +154,12 @@ describe("habits on the phone", () => {
     cleanup();
     renderApp({ ...emptyState(), habits: [{ ...habit("Veggies", 5), notes: { [today]: "Carrots" } }] });
     expect(screen.getByLabelText("Veggies: edit today’s note")).toBeTruthy();
-    expect(within(screen.getByRole("list", { name: "Today’s habit notes" })).getByText("Carrots")).toBeTruthy();
+    expect(screen.getByText("Carrots")).toBeTruthy();
   });
 
   it("a habit born today isn't asked about yesterday", () => {
     renderApp({ ...emptyState(), habits: [habit("Floss", 0)] });
-    expect(screen.queryByText("Yesterday’s habits?")).toBeNull();
+    expect(screen.queryByText(/not logged/)).toBeNull();
     expect(screen.getByText("Floss")).toBeTruthy();
   });
 });
