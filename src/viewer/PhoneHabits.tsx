@@ -29,7 +29,8 @@ export function PhoneHabits({
   // Yesterday's leftovers fold into one line: after days away the list was
   // every habit, each needing its own tap before the tasks.
   const [reviewYesterday, setReviewYesterday] = useState(false);
-  const [open, setOpen] = useState(true);
+  // Folded by default: one line with the count, so Today opens on the tasks.
+  const [open, setOpen] = useState(false);
   // Answered habits step out of the list (twelve rows filled a phone's first
   // screen); "N done" brings them back.
   const [showAnswered, setShowAnswered] = useState(false);
@@ -114,7 +115,7 @@ export function PhoneHabits({
             <span className="eyebrow">Habits</span>
             <span className="h-px flex-1 bg-line" />
             <span className="mono text-[11px] text-ink-faint">
-              {doneToday}/{todayList.length}
+              {doneToday}/{todayList.length} {open ? "▾" : "▸"}
             </span>
           </button>
           {open && (
