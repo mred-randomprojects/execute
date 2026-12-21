@@ -262,6 +262,25 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
     if (isFocused) rowRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [isFocused, ed.scrollTick]);
 
+  const caret = (
+    <button
+      tabIndex={-1}
+      onClick={(e) => {
+        e.stopPropagation();
+        e.currentTarget.blur();
+        if (hasChildren) ed.toggleCollapse(task.id);
+      }}
+      className={[
+        "flex shrink-0 items-center justify-center text-ink-faint",
+        ed.touch ? "-my-2 -mr-2 h-[38px] w-10" : "h-4 w-4",
+        hasChildren ? "visible" : ed.touch ? "hidden" : "invisible",
+      ].join(" ")}
+      aria-label={isCollapsed ? "Expand" : "Collapse"}
+    >
+      <Caret open={!isCollapsed} />
+    </button>
+  );
+
   const title = (
     editing ? (
       <RowInput task={task} />
@@ -274,10 +293,13 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
           if (isFocused) ed.startEdit(task.id);
         }}
         className={[
-          ed.touch ? "text-[15px] leading-[22px]" : "flex-1 text-[14px]",
-          peeking || ed.touch
+          ed.touch ? "min-w-0 flex-1 text-[15px] leading-[22px]" : "flex-1 text-[14px]",
+          peeking
             ? "whitespace-pre-wrap [overflow-wrap:anywhere]"
-            : "truncate",
+            : ed.touch
+              ? // Two lines at most: a task reads as one row; the sheet has the rest.
+                "line-clamp-2 [overflow-wrap:anywhere]"
+              : "truncate",
           peeking && !ed.touch ? "leading-relaxed" : "",
           task.completed || wontDo
             ? "text-ink-faint line-through"
@@ -503,7 +525,7 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
           // A size container, so a chip can step aside when the row is narrow
           // (a small window, the details panel open, a deep subtask).
           "group relative flex gap-2 rounded-sm pr-2 cursor-default select-none [container-type:inline-size]",
-          ed.touch ? "py-2" : "py-[5px]",
+          ed.touch ? "border-b border-line/70 py-2.5" : "py-[5px]",
           peeking || ed.touch ? "items-start" : "items-center",
           // The priority tint wins over the current and selected backgrounds,
           // which mark themselves with a ring instead: priority is set on the
@@ -533,20 +555,8 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
           <span className="pointer-events-none absolute -bottom-[1px] left-0 right-0 h-[2px] bg-accent" />
         )}
 
-        <button
-          tabIndex={-1}
-          onClick={(e) => {
-            e.stopPropagation();
-            e.currentTarget.blur();
-            if (hasChildren) ed.toggleCollapse(task.id);
-          }}
-          className={`flex w-4 shrink-0 items-center justify-center text-ink-faint ${
-            ed.touch ? "h-[22px]" : "h-4"
-          } ${hasChildren ? "visible" : "invisible"}`}
-          aria-label={isCollapsed ? "Expand" : "Collapse"}
-        >
-          <Caret open={!isCollapsed} />
-        </button>
+        {/* On touch the caret moves to the far right, away from the checkbox. */}
+        {!ed.touch && caret}
 
         <button
           tabIndex={-1}
@@ -582,10 +592,14 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
         </button>
 
         {ed.touch ? (
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <>
             {title}
-            <div className="flex flex-wrap items-center gap-1.5 empty:hidden">{meta}</div>
-          </div>
+            {/* Beside the title, not under it: one task, one row. */}
+            <div className="flex max-w-[42%] shrink-0 flex-wrap items-center justify-end gap-1 pt-[3px] empty:hidden">
+              {meta}
+            </div>
+            {caret}
+          </>
         ) : (
           <>
             {title}
