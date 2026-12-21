@@ -753,7 +753,7 @@ export function emptyState(): AppState {
     trash: [],
     tombstones: [],
     log: [],
-    theme: "slate",
+    theme: "carbon",
     lastOpenedDate: null,
     devDateOverride: null,
     dailyCapacityBlocks: DEFAULT_CAPACITY_BLOCKS,

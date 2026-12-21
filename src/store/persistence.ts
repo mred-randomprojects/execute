@@ -203,7 +203,7 @@ function coercePriority(x: unknown): TaskPriority {
 }
 
 function coerceTheme(x: unknown): ThemeName {
-  return x === "ivory" || x === "carbon" || x === "bordeaux" ? x : "slate";
+  return x === "slate" || x === "ivory" || x === "bordeaux" ? x : "carbon";
 }
 
 function coerceProject(raw: unknown, index: number): Project {
