@@ -251,8 +251,11 @@ export function ReadOnlyApp({
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-ink">
-      {/* One slim bar that stays put: name, freshness, account. */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/95 px-4 py-2.5 backdrop-blur sm:px-6">
+      {/* One slim bar that stays put: name, freshness, account. Padded by the
+          safe area: with viewport-fit=cover the home-screen app draws under the
+          status bar, and the bar sat over the view switch, which then showed
+          only while pulling past the top. */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/95 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur sm:px-6">
         <div className="flex min-w-0 items-baseline gap-2.5">
           <span className="font-serif text-lg font-medium">execute</span>
           {cloudUpdatedAt != null && (
@@ -438,6 +441,18 @@ export function ReadOnlyApp({
                   >
                     Details…
                   </button>
+                  {t.children.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        editor.toggleCollapse(t.id);
+                        close();
+                      }}
+                      className="col-span-2 border border-line bg-surface px-3 py-3 text-left text-[15px] text-ink-soft"
+                    >
+                      {collapsed.has(t.id) ? `Show subtasks (${t.children.length})` : `Hide subtasks (${t.children.length})`}
+                    </button>
+                  )}
                 </div>
                 <button type="button" onClick={close} className="mt-3 w-full py-2.5 text-[14px] text-ink-faint">
                   Cancel
