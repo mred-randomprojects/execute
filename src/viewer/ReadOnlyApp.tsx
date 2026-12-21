@@ -99,6 +99,7 @@ export function ReadOnlyApp({
   onAdd,
   onUpdate,
   onHabit = () => {},
+  onHabits,
   onHabitNote = () => {},
 }: {
   state: AppState;
@@ -111,6 +112,8 @@ export function ReadOnlyApp({
   onAdd: (text: string, today: boolean) => void;
   onUpdate: (id: TaskId, patch: TaskPatch) => void;
   onHabit?: (id: HabitId, date: ISODate, mark: HabitMark | null) => void;
+  /** Several marks in one write. */
+  onHabits?: (marks: { id: HabitId; date: ISODate; mark: HabitMark }[]) => void;
   onHabitNote?: (id: HabitId, date: ISODate, note: string) => void;
 }) {
   const captureRef = useRef<HTMLInputElement>(null);
@@ -131,7 +134,7 @@ export function ReadOnlyApp({
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", state.theme);
     // The phone's status and URL bar take the theme's own background: the
-    // `theme-color` in index.html is Slate's, a light bar over Carbon.
+    // `theme-color` in index.html is Carbon's, the default; another theme repaints the bar.
     const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
     if (bg !== "") document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
   }, [state.theme]);
@@ -283,7 +286,7 @@ export function ReadOnlyApp({
         </div>
       )}
 
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-10 pt-4 sm:px-10 sm:pt-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-32 pt-4 sm:px-10 sm:pt-8">
         {/* The view switch is the heading: no separate title above it. */}
         <div className="mb-3 flex items-center justify-between gap-3">
           <nav aria-label="View" className="flex rounded-md bg-surface-2 p-0.5">
@@ -316,16 +319,7 @@ export function ReadOnlyApp({
           )}
         </div>
 
-        <div className="mb-4">
-          <CaptureBar
-            inputRef={captureRef}
-            placeholder={view === "today" ? "Add a task for today…" : "Capture a task…"}
-            onAdd={(raw) => onAdd(raw, view === "today")}
-            onArrowDown={() => {}}
-          />
-        </div>
-
-        {view === "today" && <PhoneHabits habits={state.habits} today={today} onMark={onHabit} onNote={onHabitNote} />}
+        {view === "today" && <PhoneHabits habits={state.habits} today={today} onMark={onHabit} onMarkMany={onHabits} onNote={onHabitNote} />}
 
         <EditorProvider value={editor}>
           <div className="-mx-2 flex-1">
@@ -354,6 +348,18 @@ export function ReadOnlyApp({
             )}
           </div>
         </EditorProvider>
+      </div>
+      {/* Capture stays at the bottom, under the thumb, however far you scroll. */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur">
+        <div className="mx-auto w-full max-w-3xl px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-10">
+          <CaptureBar
+            large
+            inputRef={captureRef}
+            placeholder={view === "today" ? "Add a task for today…" : "Capture a task…"}
+            onAdd={(raw) => onAdd(raw, view === "today")}
+            onArrowDown={() => {}}
+          />
+        </div>
       </div>
       {sheetTask != null && (
         <TaskSheet

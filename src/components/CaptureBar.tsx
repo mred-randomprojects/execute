@@ -8,6 +8,7 @@ export function CaptureBar({
   onAdd,
   onArrowDown,
   onFocus,
+  large = false,
 }: {
   inputRef: RefObject<HTMLInputElement>;
   placeholder: string;
@@ -15,12 +16,18 @@ export function CaptureBar({
   onArrowDown: () => void;
   /** Fired when the input gains focus (keyboard jump, click, or "+"). */
   onFocus?: () => void;
+  /** The phone's bar: a bigger target, and 16px text so iOS doesn't zoom on focus. */
+  large?: boolean;
 }) {
   const [value, setValue] = useState("");
 
   return (
-    <div className="flex items-center gap-3 rounded border border-line bg-surface px-3 py-2 shadow-soft focus-within:border-line-strong">
-      <span className="text-lg leading-none text-ink-faint">+</span>
+    <div
+      className={`flex items-center gap-3 rounded border border-line bg-surface shadow-soft focus-within:border-line-strong ${
+        large ? "rounded-lg px-4 py-3" : "px-3 py-2"
+      }`}
+    >
+      <span className={`leading-none ${large ? "text-2xl text-accent" : "text-lg text-ink-faint"}`}>+</span>
       <input
         {...NO_SPELLCHECK}
         ref={inputRef}
@@ -47,7 +54,8 @@ export function CaptureBar({
           }
         }}
         placeholder={placeholder}
-        className="flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-faint"
+        enterKeyHint="done"
+        className={`min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-faint ${large ? "text-[16px]" : "text-[14px]"}`}
       />
       <span className="kbd hidden sm:inline">↵</span>
     </div>
