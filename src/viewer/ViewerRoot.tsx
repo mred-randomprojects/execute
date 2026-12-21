@@ -202,6 +202,9 @@ function AuthedViewer({ user, onSignOut }: { user: User; onSignOut: () => void }
   const onAdd = (text: string, today: boolean) => {
     const parsed = parseCapture(text);
     if (parsed.text.trim() === "") return;
+    // A task starts with a capital, whatever the keyboard did.
+    const title = parsed.text.trimStart();
+    parsed.text = title.charAt(0).toLocaleUpperCase() + title.slice(1);
     const task: Task = {
       ...makeTask(parsed.text),
       completed: parsed.completed,
