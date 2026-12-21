@@ -255,7 +255,7 @@ function Legend({ kind, daily }: { kind: "habit" | "kpi"; daily: boolean }) {
       {kind === "habit" ? (
         <>
           {swatch(line, "Strength")}
-          {swatch(<span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-accent/25" />, "Week vs target")}
+          {swatch(<span className="inline-block h-2.5 w-2.5 rounded-none bg-accent/25" />, "Week vs target")}
         </>
       ) : daily ? (
         <>

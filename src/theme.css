@@ -9,8 +9,8 @@
   --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --serif: "Newsreader", Georgia, "Times New Roman", serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --r: 3px;
-  --r-sm: 2px;
+  --r: 0;
+  --r-sm: 0;
 
   /* THEME: SLATE (cool professional light) — default */
   --bg: #f1f1ef;

@@ -99,7 +99,7 @@ export function DayStreak({
                 key={day.date}
                 title={tooltip(day)}
                 className={[
-                  "h-[9px] w-[9px] rounded-[2px]",
+                  "h-[9px] w-[9px] rounded-none",
                   squareClass(day),
                   day.isToday ? "ring-1 ring-accent ring-offset-0" : "",
                 ].join(" ")}

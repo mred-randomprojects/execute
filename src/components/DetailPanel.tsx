@@ -61,7 +61,7 @@ function SubtaskGlyph({ task }: { task: Task }) {
     <span
       aria-hidden
       className={[
-        "mt-[2px] grid h-[14px] w-[14px] shrink-0 place-items-center rounded-[3px] border text-white",
+        "mt-[2px] grid h-[14px] w-[14px] shrink-0 place-items-center rounded-none border text-white",
         done ? "border-good bg-good" : skipped ? "border-bad bg-bad" : "border-line-strong",
       ].join(" ")}
     >

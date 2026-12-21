@@ -24,7 +24,7 @@ export function BlockPips({
       aria-label={estimateLabel(minutes)}
     >
       {Array.from({ length: shown }).map((_, i) => (
-        <span key={i} className="h-[6px] w-[6px] rounded-[1px] bg-current" />
+        <span key={i} className="h-[6px] w-[6px] rounded-none bg-current" />
       ))}
       {blocks > max && <span className="mono text-[10px] leading-none">+{blocks - max}</span>}
     </span>

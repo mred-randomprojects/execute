@@ -220,7 +220,7 @@ function DayCell({
       title={`${formatLong(date)} — ${state}${note === "" ? "" : `\n${note}`}`}
       aria-label={`${formatLong(date)}: ${state}${note === "" ? "" : `, note: ${note}`}`}
       className={[
-        "relative grid h-[16px] w-[16px] shrink-0 place-items-center rounded-[3px] text-[9px] leading-none transition-colors",
+        "relative grid h-[16px] w-[16px] shrink-0 place-items-center rounded-none text-[9px] leading-none transition-colors",
         mark === "done"
           ? "bg-accent"
           : mark === "skip"
@@ -624,7 +624,7 @@ function ValueCell({
             }
       }
       className={[
-        "mono relative grid h-[16px] w-[20px] shrink-0 place-items-center rounded-[3px] text-[9px] leading-none transition-colors",
+        "mono relative grid h-[16px] w-[20px] shrink-0 place-items-center rounded-none text-[9px] leading-none transition-colors",
         value != null
           ? ""
           : beforeStart

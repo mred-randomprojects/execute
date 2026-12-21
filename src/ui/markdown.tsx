@@ -109,7 +109,7 @@ export function marked(value: string, start: number, hits: ReadonlySet<number>):
     const piece = value.slice(i, j);
     parts.push(
       hit ? (
-        <mark key={i} className="rounded-[2px] bg-accent-soft text-accent">
+        <mark key={i} className="rounded-none bg-accent-soft text-accent">
           {piece}
         </mark>
       ) : (

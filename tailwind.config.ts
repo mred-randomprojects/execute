@@ -36,6 +36,19 @@ const themed =
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
+    // Sharp edges everywhere (owner's call, 2026-12-21): every radius is 0,
+    // dots and pills included, so no class can bring a curve back.
+    borderRadius: {
+      none: "0",
+      sm: "0",
+      DEFAULT: "0",
+      md: "0",
+      lg: "0",
+      xl: "0",
+      "2xl": "0",
+      "3xl": "0",
+      full: "0",
+    },
     extend: {
       colors: {
         bg: themed("--bg"),
@@ -63,10 +76,6 @@ export default {
         sans: "var(--sans)",
         serif: "var(--serif)",
         mono: "var(--mono)",
-      },
-      borderRadius: {
-        DEFAULT: "var(--r)",
-        sm: "var(--r-sm)",
       },
       boxShadow: {
         soft: "var(--shadow)",

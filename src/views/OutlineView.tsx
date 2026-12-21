@@ -603,7 +603,7 @@ function LayoutToggle({
         if (layout !== target) onToggle();
       }}
       className={[
-        "mono rounded-[1px] px-2 py-[3px] text-[10px] uppercase tracking-[0.1em] transition-colors",
+        "mono rounded-none px-2 py-[3px] text-[10px] uppercase tracking-[0.1em] transition-colors",
         layout === target ? "bg-surface-3 text-ink" : "text-ink-faint hover:text-ink",
       ].join(" ")}
     >

@@ -52,8 +52,8 @@ describe("renderInline hits", () => {
   it("marks raw indices on the rendered chars, through the markdown syntax", () => {
     // "**big** deal": b=2 i=3 sit inside the bold; d=8 in the plain tail.
     const out = html("**big** deal", [2, 3, 8]);
-    expect(out).toContain('<strong class="font-semibold"><mark class="rounded-[2px] bg-accent-soft text-accent">bi</mark>g</strong>');
-    expect(out).toContain('<mark class="rounded-[2px] bg-accent-soft text-accent">d</mark>eal');
+    expect(out).toContain('<strong class="font-semibold"><mark class="rounded-none bg-accent-soft text-accent">bi</mark>g</strong>');
+    expect(out).toContain('<mark class="rounded-none bg-accent-soft text-accent">d</mark>eal');
   });
   it("drops a hit that lands on syntax", () => {
     expect(html("**x**", [0])).not.toContain("<mark");
