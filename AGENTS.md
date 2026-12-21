@@ -19,7 +19,8 @@ User manual: `README.md`. Recent work: `tail -n 20 bitacora.md`.
 | Habits and KPIs | `src/store/habits.ts`, `src/views/HabitsView.tsx` | `docs/habits.md` |
 | Scheduling, dates, recurrence | `src/store/dates.ts`, `when.ts`, `recurrence.ts` | `docs/scheduling.md` |
 | Agent socket / task queue scripts | `electron/agent.cjs`, `scripts/agent*.mjs` | — |
-| Themes | `src/theme.css` (default Carbon, dark; theme is per device, not synced) | — |
+| Themes | `src/theme.css` (default Carbon, dark; theme is per device, not synced). Sharp edges: `tailwind.config.ts` sets every radius to 0, `full` included | — |
+| Phone swipes | `TaskRow.tsx` (gesture, `ed.swipe`), `ReadOnlyApp.tsx` (Decide panel, undo); drop = `setWontDo` in `intents.ts` | — |
 
 Commands: `npx tsc --noEmit -p .` · `npx vitest run --reporter=dot` · `pnpm dev`.
 Phone edits are idempotent intents (`src/viewer/intents.ts`): the viewer re-applies

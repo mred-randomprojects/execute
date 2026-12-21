@@ -73,6 +73,9 @@ function CalIcon() {
   );
 }
 
+/** How far a row must travel sideways before a swipe counts. */
+const SWIPE_PX = 72;
+
 function Caret({ open }: { open: boolean }) {
   return (
     <svg
@@ -256,6 +259,49 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
   const priorityBg = isOpen(task) ? (PRIORITY_BG[task.priority] ?? "") : "";
 
   const rowRef = useRef<HTMLDivElement>(null);
+
+  // Swipe (touch viewer only). The row follows the finger sideways; past
+  // SWIPE_PX on release it reports the direction. `touch-action: pan-y` leaves
+  // vertical scrolling to the browser, so only sideways moves reach us.
+  const swipeOn = ed.swipe != null && !editing;
+  const [dx, setDx] = useState(0);
+  const gesture = useRef<{ x: number; y: number; sideways: boolean | null } | null>(null);
+  // A swipe ends with a click on the row; that click must not open the sheet.
+  const swallowClick = useRef(false);
+  const swipeHandlers = swipeOn
+    ? {
+        onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+          gesture.current = { x: e.clientX, y: e.clientY, sideways: null };
+        },
+        onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+          const g = gesture.current;
+          if (g == null) return;
+          const mx = e.clientX - g.x;
+          const my = e.clientY - g.y;
+          if (g.sideways == null) {
+            if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) {
+              g.sideways = true;
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+            } else if (Math.abs(my) > 10) g.sideways = false;
+          }
+          if (g.sideways === true) setDx(Math.max(-160, Math.min(160, mx)));
+        },
+        onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
+          const g = gesture.current;
+          gesture.current = null;
+          if (g?.sideways !== true) return;
+          swallowClick.current = true;
+          const moved = e.clientX - g.x;
+          setDx(0);
+          if (moved >= SWIPE_PX) ed.swipe?.(task.id, "right");
+          else if (moved <= -SWIPE_PX) ed.swipe?.(task.id, "left");
+        },
+        onPointerCancel: () => {
+          gesture.current = null;
+          setDx(0);
+        },
+      }
+    : {};
   useEffect(() => {
     // Re-runs on reorder too (ed.scrollTick), so the focused row follows itself
     // back into view even though its id — and thus isFocused — didn't change.
@@ -377,7 +423,7 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
           }}
           className={[
             "flex shrink-0 items-center gap-1 transition hover:text-ink",
-            notesHit ? "rounded-[2px] bg-accent-soft px-1 text-accent" : "text-ink-faint",
+            notesHit ? "rounded-none bg-accent-soft px-1 text-accent" : "text-ink-faint",
           ].join(" ")}
           title={notesHit ? "The filter matched these notes — peek in place (p)" : "Has details — peek in place (p)"}
           aria-label="Peek details"
@@ -478,12 +524,16 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
     </>
   );
 
-  return (
-    <>
+  const row = (
       <div
         ref={rowRef}
         draggable={ed.canDrag && !editing}
+        {...swipeHandlers}
         onClick={(e) => {
+          if (swallowClick.current) {
+            swallowClick.current = false;
+            return;
+          }
           if (e.metaKey || e.ctrlKey) ed.toggleSelect(task.id); // ⌘-click: discontiguous
           else if (e.shiftKey) ed.rangeSelect(task.id); // ⇧-click: range
           else ed.select(task.id);
@@ -543,7 +593,11 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
           isDragging ? "opacity-40" : "",
           dropPos === "child" ? "ring-1 ring-inset ring-accent/70 bg-accent-soft/40" : "",
         ].join(" ")}
-        style={{ paddingLeft: `${depth * 22 + 6}px` }}
+        style={{
+          paddingLeft: `${depth * 22 + 6}px`,
+          ...(swipeOn ? { touchAction: "pan-y" } : {}),
+          ...(dx !== 0 ? { transform: `translateX(${dx}px)`, background: "var(--bg)" } : {}),
+        }}
       >
         {isFocused && (
           <span className="absolute left-0 top-[6px] bottom-[6px] w-[2px] bg-accent" />
@@ -607,6 +661,31 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
           </>
         )}
       </div>
+  );
+
+  return (
+    <>
+      {swipeOn ? (
+        <div className="relative overflow-hidden">
+          {dx !== 0 && (
+            <div
+              aria-hidden="true"
+              className={[
+                "absolute inset-0 flex items-center px-4 text-[13px] font-medium",
+                dx > 0 ? "justify-start" : "justify-end",
+                dx > 0
+                  ? Math.abs(dx) >= SWIPE_PX ? "bg-good text-white" : "bg-good-soft text-good"
+                  : Math.abs(dx) >= SWIPE_PX ? "bg-accent text-bg" : "bg-accent-soft text-accent",
+              ].join(" ")}
+            >
+              {dx > 0 ? (task.completed ? "↺ Reopen" : "✓ Done") : "Decide…"}
+            </div>
+          )}
+          {row}
+        </div>
+      ) : (
+        row
+      )}
 
       {/* The peek body (`p`): the task's notes, rendered in place under the
           unwrapped title. Aligned with the title text, not the checkbox. */}

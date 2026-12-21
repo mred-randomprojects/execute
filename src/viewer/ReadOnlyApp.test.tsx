@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ReadOnlyApp } from "./ReadOnlyApp";
 import { makeTask } from "../store/tasks";
 import { todayISO, addDays } from "../store/dates";
@@ -49,6 +49,50 @@ describe("the phone's Today", () => {
     renderApp(emptyState(), { notice: { text: "Couldn't save: offline", action: "Dismiss", onAction } });
     fireEvent.click(screen.getByText("Dismiss"));
     expect(onAction).toHaveBeenCalledOnce();
+  });
+});
+
+describe("swiping a task on the phone", () => {
+  const swipe = (text: string, dx: number) => {
+    const row = screen.getByText(text).closest("[draggable]") as HTMLElement;
+    fireEvent.pointerDown(row, { clientX: 100, clientY: 10, pointerId: 1 });
+    fireEvent.pointerMove(row, { clientX: 100 + dx / 2, clientY: 10, pointerId: 1 });
+    fireEvent.pointerMove(row, { clientX: 100 + dx, clientY: 10, pointerId: 1 });
+    fireEvent.pointerUp(row, { clientX: 100 + dx, clientY: 10, pointerId: 1 });
+    fireEvent.click(row); // the click that ends every swipe
+  };
+
+  it("right completes it, with an undo, and doesn't open the sheet", () => {
+    const onToggle = vi.fn();
+    const t = { ...makeTask("water the plants"), plannedFor: todayISO(null) };
+    renderApp({ ...emptyState(), tasks: [t] }, { onToggle });
+    swipe("water the plants", 120);
+    expect(onToggle).toHaveBeenCalledWith(t.id);
+    expect(screen.queryByRole("dialog", { name: "Task details" })).toBeNull();
+    fireEvent.click(screen.getByText("Undo"));
+    expect(onToggle).toHaveBeenCalledTimes(2);
+  });
+
+  it("left asks what to do: reschedule or drop", () => {
+    const onUpdate = vi.fn();
+    const onWontDo = vi.fn();
+    const today = todayISO(null);
+    const t = { ...makeTask("water the plants"), plannedFor: today };
+    renderApp({ ...emptyState(), tasks: [t] }, { onUpdate, onWontDo });
+    swipe("water the plants", -120);
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Decide" })).getByText("Tomorrow"));
+    expect(onUpdate).toHaveBeenCalledWith(t.id, { plannedFor: addDays(today, 1) });
+
+    swipe("water the plants", -120);
+    fireEvent.click(screen.getByText("Drop (won’t do)"));
+    expect(onWontDo).toHaveBeenCalledWith(t.id, true);
+  });
+
+  it("a short slide is nothing", () => {
+    const onToggle = vi.fn();
+    renderApp({ ...emptyState(), tasks: [{ ...makeTask("water the plants"), plannedFor: todayISO(null) }] }, { onToggle });
+    swipe("water the plants", 30);
+    expect(onToggle).not.toHaveBeenCalled();
   });
 });
 

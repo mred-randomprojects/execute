@@ -32,6 +32,24 @@ export function setCompleted(tasks: Task[], id: TaskId, completed: boolean): Tas
   });
 }
 
+/**
+ * Drop a task ("won't do") or take that back (an idempotent intent). Like the
+ * desktop's: dropping also ends any wait and un-completes it.
+ */
+export function setWontDo(tasks: Task[], id: TaskId, wontDo: boolean): Task[] {
+  return mapById(tasks, id, (t) => {
+    if ((t.wontDo != null) === wontDo) return t;
+    const now = Date.now();
+    return stampTask(
+      t,
+      wontDo
+        ? { ...t, completed: false, completedAt: null, wontDo: { reason: null, at: now }, waitingOn: null }
+        : { ...t, wontDo: null },
+      now,
+    );
+  });
+}
+
 /** Stamp a whole subtree onto a project: every task in it changes, so every one is stamped. */
 function assignProjectStamped(t: Task, projectId: ProjectId, now: number): Task {
   const children = t.children.map((c) => assignProjectStamped(c, projectId, now));

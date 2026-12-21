@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from "../auth";
 import { LoginPage } from "../components/LoginPage";
 import type { HabitId, HabitMark, ISODate, Task, TaskId } from "../types";
 import { findById, makeTask } from "../store/tasks";
-import { setCompleted, setHabitMark, setHabitNote, updateTask } from "./intents";
+import { setCompleted, setHabitMark, setHabitNote, setWontDo, updateTask } from "./intents";
 import type { TaskPatch } from "./TaskSheet";
 import { parseCapture } from "../store/capture";
 import { todayISO } from "../store/dates";
@@ -215,6 +215,10 @@ function AuthedViewer({ user, onSignOut }: { user: User; onSignOut: () => void }
     run((s) => ({ ...s, tasks: updateTask(s.tasks, taskId, patch, todayISO(s.devDateOverride)) }));
   };
 
+  const onWontDo = (taskId: TaskId, wontDo: boolean) => {
+    run((s) => ({ ...s, tasks: setWontDo(s.tasks, taskId, wontDo) }));
+  };
+
   const onHabit = (id: HabitId, date: ISODate, mark: HabitMark | null) => {
     run((s) => ({ ...s, habits: setHabitMark(s.habits, id, date, mark) }));
   };
@@ -243,6 +247,7 @@ function AuthedViewer({ user, onSignOut }: { user: User; onSignOut: () => void }
       onToggle={onToggle}
       onAdd={onAdd}
       onUpdate={onUpdate}
+      onWontDo={onWontDo}
       onHabit={onHabit}
       onHabits={onHabits}
       onHabitNote={onHabitNote}

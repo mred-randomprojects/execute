@@ -12,6 +12,11 @@ import type { ViewKind } from "../selectors";
 export type DropPos = "before" | "after" | "child";
 
 export interface Editor {
+  /**
+   * Touch only: a row swiped past the threshold. Right is the quick yes (done),
+   * left asks what to do with it. Absent (the desktop): rows don't swipe.
+   */
+  swipe?: (id: TaskId, dir: "right" | "left") => void;
   view: ViewKind;
   today: ISODate;
   /** True in the by-date "Later" layout, where the bucket header already says the horizon. */

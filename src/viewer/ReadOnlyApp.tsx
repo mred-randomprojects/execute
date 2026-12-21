@@ -4,7 +4,7 @@ import { PhoneHabits } from "./PhoneHabits";
 import { findById } from "../store/tasks";
 import { workingOn } from "../store/work";
 import { TaskSheet, type TaskPatch } from "./TaskSheet";
-import { sinceLabel, todayISO } from "../store/dates";
+import { addDays, sinceLabel, todayISO } from "../store/dates";
 import { CaptureBar } from "../components/CaptureBar";
 import {
   groupTasksByProject,
@@ -98,6 +98,7 @@ export function ReadOnlyApp({
   onToggle,
   onAdd,
   onUpdate,
+  onWontDo = () => {},
   onHabit = () => {},
   onHabits,
   onHabitNote = () => {},
@@ -111,6 +112,8 @@ export function ReadOnlyApp({
   onToggle: (id: TaskId) => void;
   onAdd: (text: string, today: boolean) => void;
   onUpdate: (id: TaskId, patch: TaskPatch) => void;
+  /** Drop a task (true) or take the drop back (false). */
+  onWontDo?: (id: TaskId, wontDo: boolean) => void;
   onHabit?: (id: HabitId, date: ISODate, mark: HabitMark | null) => void;
   /** Several marks in one write. */
   onHabits?: (marks: { id: HabitId; date: ISODate; mark: HabitMark }[]) => void;
@@ -128,6 +131,15 @@ export function ReadOnlyApp({
   // that's the whole of "select", and the only way to reach a task's fields.
   const [sheetId, setSheetId] = useState<TaskId | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  // The task a left swipe asked about: a small panel of decisions.
+  const [decideId, setDecideId] = useState<TaskId | null>(null);
+  // The last swipe's undo, shown for a few seconds above the capture bar.
+  const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
+  useEffect(() => {
+    if (undo == null) return;
+    const t = setTimeout(() => setUndo(null), 5_000);
+    return () => clearTimeout(t);
+  }, [undo]);
   const [collapsed, setCollapsed] = useState<Set<TaskId>>(new Set());
   const [collapsedProjects, setCollapsedProjects] = useState<Set<ProjectId>>(new Set());
 
@@ -177,6 +189,17 @@ export function ReadOnlyApp({
     toggleSelect: setCursorId, // no multi-select in the viewer — just focus
     rangeSelect: setCursorId,
     canDrag: false, // no drag-to-move in the read-only viewer
+    // Right: done (or reopen), with an undo. Left: what to do with it.
+    swipe: (id, dir) => {
+      const t = findById(state.tasks, id);
+      if (t == null) return;
+      if (dir === "left") {
+        setDecideId(id);
+        return;
+      }
+      onToggle(id);
+      setUndo({ text: t.completed ? "Reopened" : "Done", run: () => onToggle(id) });
+    },
     touch: true, // phone layout: full-width wrapping titles, badges below, bigger targets
     dragId: null,
     beginDrag: noop,
@@ -297,7 +320,7 @@ export function ReadOnlyApp({
                 onClick={() => setView(t.key)}
                 aria-current={t.key === view ? "page" : undefined}
                 className={[
-                  "rounded-[5px] px-3.5 py-1.5 text-[14px] font-medium transition-colors",
+                  "rounded-none px-3.5 py-1.5 text-[14px] font-medium transition-colors",
                   t.key === view ? "bg-surface text-ink shadow-sm" : "text-ink-faint",
                 ].join(" ")}
               >
@@ -349,6 +372,80 @@ export function ReadOnlyApp({
           </div>
         </EditorProvider>
       </div>
+      {undo != null && (
+        <div className="fixed inset-x-0 bottom-[84px] z-20 flex justify-center px-3">
+          <div className="flex items-center gap-4 border border-line-strong bg-surface-2 px-4 py-2 text-[14px] text-ink shadow-lg">
+            <span>{undo.text}</span>
+            <button
+              type="button"
+              onClick={() => {
+                undo.run();
+                setUndo(null);
+              }}
+              className="font-medium text-accent"
+            >
+              Undo
+            </button>
+          </div>
+        </div>
+      )}
+      {decideId != null &&
+        (() => {
+          const t = findById(state.tasks, decideId);
+          if (t == null) return null;
+          const close = () => setDecideId(null);
+          const plan = (label: string, value: ISODate | null) => (
+            <button
+              type="button"
+              key={label}
+              onClick={() => {
+                onUpdate(t.id, { plannedFor: value });
+                close();
+              }}
+              className="border border-line bg-surface px-3 py-3 text-left text-[15px] text-ink active:bg-surface-2"
+            >
+              {label}
+            </button>
+          );
+          return (
+            <div className="fixed inset-0 z-40 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Decide">
+              <button type="button" aria-label="Close" onClick={close} className="absolute inset-0 bg-black/40" />
+              <div className="relative border-t border-line bg-bg px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+                <p className="mb-3 line-clamp-2 text-[15px] text-ink">{t.text || "Untitled"}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {plan("Today", today)}
+                  {plan("Tomorrow", addDays(today, 1))}
+                  {plan("Next week", addDays(today, 7))}
+                  {plan("Later (no date)", null)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onWontDo(t.id, true);
+                      setUndo({ text: "Dropped", run: () => onWontDo(t.id, false) });
+                      close();
+                    }}
+                    className="border border-bad/50 bg-bad-soft px-3 py-3 text-left text-[15px] font-medium text-bad"
+                  >
+                    Drop (won’t do)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      setSheetId(t.id);
+                    }}
+                    className="border border-line bg-surface px-3 py-3 text-left text-[15px] text-ink-soft"
+                  >
+                    Details…
+                  </button>
+                </div>
+                <button type="button" onClick={close} className="mt-3 w-full py-2.5 text-[14px] text-ink-faint">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          );
+        })()}
       {/* Capture stays at the bottom, under the thumb, however far you scroll. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur">
         <div className="mx-auto w-full max-w-3xl px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-10">

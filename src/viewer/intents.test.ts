@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { setCompleted, setHabitNote, updateTask } from "./intents";
+import { setCompleted, setHabitNote, setWontDo, updateTask } from "./intents";
 import { makeTask } from "../store/tasks";
 import type { Habit, HabitId, ProjectId, Task } from "../types";
 
@@ -68,5 +68,17 @@ describe("phone edit intents", () => {
     expect(noted[0].checkedAt["2026-10-23"]).toBe(500);
     expect(noted[0].updatedAt).toBe(1);
     expect(setHabitNote(noted, h.id, "2026-10-23", "Steamed broccoli!", 600)).toBe(noted);
+  });
+});
+
+describe("setWontDo", () => {
+  it("drops a task once, stamped, and takes the drop back", () => {
+    const t = { ...makeTask("maybe someday"), completed: true, completedAt: 1 };
+    const dropped = setWontDo([t], t.id, true);
+    expect(dropped[0].wontDo).not.toBeNull();
+    expect(dropped[0].completed).toBe(false);
+    expect(dropped[0].updatedAt).toBeGreaterThan(t.updatedAt);
+    expect(setWontDo(dropped, t.id, true)).toEqual(dropped); // idempotent
+    expect(setWontDo(dropped, t.id, false)[0].wontDo).toBeNull();
   });
 });
