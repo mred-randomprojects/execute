@@ -1,5 +1,7 @@
 # execute
 
+@AGENTS.md
+
 What this is and how to run it: `README.md`. This file is for what is easy to get wrong.
 
 ## Shared browser origin

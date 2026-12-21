@@ -1,0 +1,1 @@
+2026-12-21 · Viewer del teléfono: carga (pinta desde caché, no aborta a los 10 s), toques seguidos que no se pisan, tema oscuro por defecto, hábitos verticales con «Didn't track» para ayer, filas de tareas de una línea con caret a la derecha, barra de captura fija abajo · viewer.ts, ViewerRoot, PhoneHabits, TaskRow, CaptureBar · pendiente: probarlo en el iPhone · id:2e441a3f
