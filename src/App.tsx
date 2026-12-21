@@ -97,6 +97,7 @@ import {
   markHabit,
   renameHabit,
   setHabitArchived,
+  splitInbox,
   setHabitCue,
   setHabitCategory,
   setHabitMeasure,
@@ -454,6 +455,11 @@ export function App() {
     if (!loaded) return;
     autoAcceptRecurrences(today);
   }, [loaded, today]);
+  // Captures land in the Inbox; a default project renamed into "Work" made them
+  // land in Work. Once on load: a no-op as soon as the Inbox is called Inbox.
+  useEffect(() => {
+    if (loaded) splitInbox();
+  }, [loaded]);
 
   // ── Overdue ───────────────────────────────────────────────────────
   // Work left on an earlier day. Nothing gates on it any more: it stays in
@@ -2412,7 +2418,9 @@ export function App() {
     } else if (zoom?.kind === "project") {
       id = withPeriodSchedule(addTaskAtProjectStart(zoom.id, p.text, defaultPlannedFor()));
     } else {
-      const projectId = currentProjectId ?? DEFAULT_PROJECT_ID;
+      // The capture bar files into the Inbox, not the focused task's project:
+      // where the cursor happened to be is no decision about the new task.
+      const projectId = DEFAULT_PROJECT_ID;
       setProjectCollapsed(projectId, false); // keep the captured task visible
       id = withPeriodSchedule(addTaskAfter(null, p.text, defaultPlannedFor(), projectId));
     }

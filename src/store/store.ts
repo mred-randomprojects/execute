@@ -576,6 +576,11 @@ export function createProject(name: string): ProjectId {
   return id;
 }
 
+/** Give a renamed default project its own id and bring the Inbox back (see the command). */
+export function splitInbox(): void {
+  dispatch({ type: "splitInbox", id: nanoid() as ProjectId });
+}
+
 export function renameProject(id: ProjectId, name: string): void {
   dispatch({ type: "renameProject", id, name });
 }

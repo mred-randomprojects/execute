@@ -733,10 +733,13 @@ export const PROJECT_COLORS = [
   "#4e7135",
 ] as const;
 
+/** The default project's name: where every capture without a project lands. Not renameable. */
+export const INBOX_NAME = "Inbox";
+
 export function defaultProject(): Project {
   return {
     id: DEFAULT_PROJECT_ID,
-    name: "Inbox",
+    name: INBOX_NAME,
     color: PROJECT_COLORS[0],
     createdAt: 0,
     updatedAt: 0,

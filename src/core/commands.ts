@@ -10,6 +10,7 @@ import type {
   LogAction,
   LogEntry,
   Presence,
+  Project,
   ProjectId,
   Recurrence,
   RecurrenceId,
@@ -20,7 +21,7 @@ import type {
   ThemeName,
   WontDo,
 } from "../types";
-import { DEFAULT_PROJECT_ID, MAX_DAY_RECORDS, PROJECT_COLORS } from "../types";
+import { DEFAULT_PROJECT_ID, INBOX_NAME, MAX_DAY_RECORDS, PROJECT_COLORS } from "../types";
 import {
   assignProjectDeep,
   findById,
@@ -114,6 +115,12 @@ export type Command =
   | { type: "createProject"; id: ProjectId; name: string }
   | { type: "renameProject"; id: ProjectId; name: string }
   | { type: "cycleProjectColor"; id: ProjectId }
+  /**
+   * The default project had been renamed into a real one ("Work"), so every
+   * capture landed in it. Give that project its own id (tasks and repeats move
+   * with it) and turn the default back into the Inbox. A no-op once it's "Inbox".
+   */
+  | { type: "splitInbox"; id: ProjectId }
   // Task content and status
   | { type: "setText"; id: TaskId; text: string }
   | { type: "setNotes"; id: TaskId; notes: string }
@@ -518,8 +525,24 @@ export function applyCommand(s: AppState, cmd: Command, ctx: CommandContext): Ap
       };
     case "renameProject": {
       const name = cmd.name.trim();
-      if (name === "") return s;
+      // The Inbox is where every capture lands: renaming it into a real project
+      // is how "Work" ended up catching everything (21 dic). It stays the Inbox.
+      if (name === "" || cmd.id === DEFAULT_PROJECT_ID) return s;
       return { ...s, projects: s.projects.map((p) => (p.id === cmd.id ? { ...p, name } : p)) };
+    }
+    case "splitInbox": {
+      const inbox = s.projects.find((p) => p.id === DEFAULT_PROJECT_ID);
+      if (inbox == null || inbox.name === INBOX_NAME || s.projects.some((p) => p.id === cmd.id)) return s;
+      const moved: Project = { id: cmd.id, name: inbox.name, color: inbox.color, createdAt: now, updatedAt: now };
+      const inInbox = new Set(s.tasks.filter((t) => t.projectId === DEFAULT_PROJECT_ID).map((t) => t.id));
+      const projects = s.projects.flatMap((p) => (p.id === DEFAULT_PROJECT_ID ? [{ ...p, name: INBOX_NAME }, moved] : [p]));
+      return {
+        ...withTasks(s, setProjectForIds(s.tasks, inInbox, cmd.id)),
+        projects,
+        recurrences: s.recurrences.map((r) =>
+          r.template.projectId === DEFAULT_PROJECT_ID ? { ...r, template: assignProjectDeep(r.template, cmd.id) } : r,
+        ),
+      };
     }
     case "cycleProjectColor":
       return {
@@ -1012,6 +1035,8 @@ export function describeCommand(s: AppState, cmd: Command, now: number): string 
       return titled("New project", cmd.name.trim() || "New project");
     case "renameProject":
       return titled("Rename project to", cmd.name.trim());
+    case "splitInbox":
+      return `Move ${quoteText(s.projects.find((p) => p.id === DEFAULT_PROJECT_ID)?.name ?? "")} out of the Inbox`;
     case "cycleProjectColor":
       return "Change a project’s colour";
 

@@ -83,6 +83,26 @@ describe("the core (no UI)", () => {
     expect(runCommand(s, { type: "renameProject", id: "p" as ProjectId, name: "  " }, ctx())).toBe(s);
   });
 
+  it("splitInbox gives a renamed default project its own id and brings the Inbox back", () => {
+    const inbox = emptyState().projects[0].id;
+    const work = "work" as ProjectId;
+    const s = run(
+      withTwo(),
+      { type: "addChild", id: "child" as TaskId, parentId: A, text: "outline", plannedFor: null },
+      { type: "renameProject", id: inbox, name: "Work" },
+    );
+    // Renaming the Inbox is refused: it stays the place captures land.
+    expect(s.projects[0].name).toBe("Inbox");
+    const renamed: AppState = { ...s, projects: [{ ...s.projects[0], name: "Work" }] };
+    const split = run(renamed, { type: "splitInbox", id: work });
+    expect(split.projects.map((p) => [p.id, p.name])).toEqual([[inbox, "Inbox"], [work, "Work"]]);
+    expect(split.tasks.map((t) => t.projectId)).toEqual([work, work]);
+    expect(findById(split.tasks, "child" as TaskId)?.projectId).toBe(work);
+    expect(describeCommand(renamed, { type: "splitInbox", id: work }, NOW)).toBe("Move “Work” out of the Inbox");
+    // Once it's called Inbox again, it changes nothing.
+    expect(runCommand(split, { type: "splitInbox", id: "other" as ProjectId }, ctx())).toBe(split);
+  });
+
   it("completing logs it with the context's id and day, and stops its timer", () => {
     const s = run(withTwo(), { type: "startWork", id: A }, { type: "toggleComplete", id: A });
     const a = findById(s.tasks, A);
