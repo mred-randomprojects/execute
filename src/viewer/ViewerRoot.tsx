@@ -18,6 +18,9 @@ import { ReadOnlyApp } from "./ReadOnlyApp";
 // cannot grant itself access by editing this constant.
 const AUTHORIZED_EMAIL = "maxiredigonda@gmail.com";
 
+/** How long a load may take before the page says it's slow. */
+const SLOW_MS = 8_000;
+
 function Centered({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-bg px-6 text-center text-ink">
@@ -65,6 +68,10 @@ function Gate() {
 function AuthedViewer({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const [snap, setSnap] = useState<ViewerSnapshot>({ phase: "loading" });
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
+  // Past SLOW_MS with nothing to show: say so and offer a retry, but keep the
+  // listeners running — tearing them down threw away a load that was about to
+  // land, which is why "Try again" always seemed to work at once.
+  const [slow, setSlow] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   // A write that failed. Shown until the next one succeeds, so a check-off that
@@ -75,6 +82,7 @@ function AuthedViewer({ user, onSignOut }: { user: User; onSignOut: () => void }
   useEffect(() => {
     setPhase("loading");
     setErrorMsg("");
+    setSlow(false);
     let painted = false;
     const sync = new ViewerSync(
       firestoreDocStore(user.uid),
@@ -94,12 +102,10 @@ function AuthedViewer({ user, onSignOut }: { user: User; onSignOut: () => void }
     );
     syncRef.current = sync;
     sync.start();
-    // Backstop: never spin forever. If nothing has painted, offer a retry.
+    // Never spin silently: if nothing has painted, say so and offer a retry.
     const timer = setTimeout(() => {
-      if (painted) return;
-      setErrorMsg("This is taking longer than usual — check your connection and try again.");
-      setPhase("error");
-    }, 10_000);
+      if (!painted) setSlow(true);
+    }, SLOW_MS);
     return () => {
       clearTimeout(timer);
       sync.stop();
@@ -111,6 +117,17 @@ function AuthedViewer({ user, onSignOut }: { user: User; onSignOut: () => void }
     return (
       <Centered>
         <p className="text-sm text-ink-faint">Loading your tasks…</p>
+        {slow && (
+          <>
+            <p className="max-w-sm text-sm text-ink-soft">Still waiting for the cloud — the connection may be slow.</p>
+            <button
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="rounded border border-line bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-2"
+            >
+              Try again
+            </button>
+          </>
+        )}
       </Centered>
     );
   }
@@ -202,6 +219,10 @@ function AuthedViewer({ user, onSignOut }: { user: User; onSignOut: () => void }
     run((s) => ({ ...s, habits: setHabitMark(s.habits, id, date, mark) }));
   };
 
+  const onHabits = (marks: { id: HabitId; date: ISODate; mark: HabitMark }[]) => {
+    run((s) => ({ ...s, habits: marks.reduce((hs, m) => setHabitMark(hs, m.id, m.date, m.mark), s.habits) }));
+  };
+
   const onHabitNote = (id: HabitId, date: ISODate, note: string) => {
     run((s) => ({ ...s, habits: setHabitNote(s.habits, id, date, note) }));
   };
@@ -223,6 +244,7 @@ function AuthedViewer({ user, onSignOut }: { user: User; onSignOut: () => void }
       onAdd={onAdd}
       onUpdate={onUpdate}
       onHabit={onHabit}
+      onHabits={onHabits}
       onHabitNote={onHabitNote}
     />
   );

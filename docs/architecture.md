@@ -106,7 +106,14 @@ The format is `sync/docs.ts` (`toDocs` / `fromDocs` / `diffDocs`, pure).
   and meta), and writes each edit as an idempotent intent in a guarded
   transaction, re-applied on a fresh view if the desktop got there first.
   Writes are field-level patches, so a subtask it shows detached (its parent
-  wasn't loaded) is never written back as a move.
+  wasn't loaded) is never written back as a move. Every edit not yet echoed
+  stays layered over the view (`pending` in `viewer.ts`), so quick taps don't
+  undo each other on screen — which is why intents must be idempotent. It
+  paints first from Firestore's offline copy (`onCached` on the `DocStore`
+  port; ignored when that copy has no `meta/format`, i.e. first sign-in) and
+  switches to the server's answer when it lands; a slow load shows a retry
+  after 8 s but keeps listening (killing the listeners at 10 s was why the
+  first load "failed" and "Try again" worked at once).
 - **Reads are deterministic.** A cloud document reads the same every round —
   no "now" or random defaults — or it would look edited and be rewritten
   forever.

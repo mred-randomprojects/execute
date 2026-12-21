@@ -82,7 +82,8 @@ describe("restoring a backup, with the cloud", () => {
     // Meanwhile the phone captures something new.
     const p = phone(store);
     const y = makeTask("captured on the phone");
-    await p.apply((s) => ({ ...s, tasks: [...s.tasks, y] }));
+    // An intent, like the viewer's: idempotent, so a retry or a re-layering adds it once.
+    await p.apply((s) => (findById(s.tasks, y.id) != null ? s : { ...s, tasks: [...s.tasks, y] }));
     await desk.engine.syncNow();
 
     await tick();

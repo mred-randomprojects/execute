@@ -106,7 +106,7 @@ export function firestoreDocStore(uid: string): DocStore {
   const ref = (c: string, id: string) => doc(db, "users", uid, c, id);
 
   return {
-    listen(target: ListenTarget, onDocs, onError, filter) {
+    listen(target: ListenTarget, onDocs, onError, filter, onCached) {
       const base = collection(db, "users", uid, target);
       const q: Query = filter == null ? base : query(base, where(filter.field, filter.op, filter.value));
       // Deliver nothing until the SERVER has answered once: on a cold cache,
@@ -119,8 +119,10 @@ export function firestoreDocStore(uid: string): DocStore {
         q,
         { includeMetadataChanges: true },
         (snap) => {
+          if (closed) return;
           if (!snap.metadata.fromCache) confirmed = true;
-          if (confirmed && !closed) onDocs(toMap(snap));
+          if (confirmed) onDocs(toMap(snap));
+          else onCached?.(toMap(snap));
         },
         (e) => {
           if (!closed) onError(e);

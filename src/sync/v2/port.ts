@@ -27,6 +27,12 @@ export interface DocStore {
     onDocs: (docs: ReadonlyMap<string, unknown>) => void,
     onError: (e: unknown) => void,
     filter?: Filter,
+    /**
+     * Optional: what the device's offline cache holds for this query, delivered
+     * before the server has answered (Firestore only; never after `onDocs`).
+     * For showing something at once — never for merging or writing.
+     */
+    onCached?: (docs: ReadonlyMap<string, unknown>) => void,
   ): () => void;
   /**
    * Apply writes atomically. With `expect` (keyed `collection/id`), each listed

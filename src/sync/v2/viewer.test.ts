@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { ViewerSync, type ViewerSnapshot } from "./viewer";
 import { DocSync, type EngineHost } from "./engine";
 import { MemoryStore } from "./memoryStore";
+import type { DocStore } from "./port";
 import { initStore } from "../../store/store";
 import { repairRanks } from "../../store/placement";
 import { findById, makeTask, mapById } from "../../store/tasks";
@@ -35,7 +36,7 @@ function desktop(store: MemoryStore, initial: AppState) {
   return { host, engine };
 }
 
-function phone(store: MemoryStore) {
+function phone(store: DocStore) {
   const seen: ViewerSnapshot[] = [];
   const errors: unknown[] = [];
   const sync = new ViewerSync(store, (s) => seen.push(s), (e) => errors.push(e));
@@ -203,5 +204,68 @@ describe("the phone's view", () => {
       "2026-10-01": "done",
       "2026-10-02": "done",
     });
+  });
+});
+
+/** `store`, but each listener first gets what `cache` holds, as Firestore's offline copy. */
+function withOfflineCopy(store: MemoryStore, cache: MemoryStore): DocStore {
+  return {
+    listen: (target, onDocs, onError, filter, onCached) => {
+      cache.listen(target, (docs) => onCached?.(docs), onError, filter)();
+      return store.listen(target, onDocs, onError, filter);
+    },
+    commit: (writes, expect) => store.commit(writes, expect),
+  };
+}
+
+describe("the phone's view, before and between the cloud's answers", () => {
+  it("keeps every tap on screen while the writes are on their way", async () => {
+    const store = new MemoryStore();
+    const d = desktop(store, sample());
+    await d.engine.syncNow();
+    const p = phone(store);
+    const ids = ["open", "parent"].map((t) => d.host.state.tasks.find((x) => x.text === t)?.id as TaskId);
+
+    store.hold(); // the echoes lag behind both taps
+    const done = ids.map((id) => p.sync.apply((s) => ({ ...s, tasks: setCompleted(s.tasks, id, true) })));
+    const shown = p.last();
+    const completed = (id: TaskId) => shown.phase === "ready" && findById(shown.state.tasks, id)?.completed === true;
+    // Before: the second tap replaced the first one's optimistic state, so the
+    // first box unticked until its echo came back.
+    expect(ids.map(completed)).toEqual([true, true]);
+    store.release();
+    await Promise.all(done);
+  });
+
+  it("paints from the offline copy at once, then switches to the cloud's answer", async () => {
+    const store = new MemoryStore();
+    const d = desktop(store, sample());
+    await d.engine.syncNow();
+    // The offline copy: a snapshot of the cloud taken earlier.
+    const cache = new MemoryStore();
+    for (const [target, docs] of store.data) cache.data.set(target, new Map(docs));
+    const cachedFirst = withOfflineCopy(store, cache);
+    store.hold(); // the server hasn't answered yet
+    const p = phone(cachedFirst);
+    const first = p.last();
+    expect(first.phase).toBe("ready");
+    expect(first.phase === "ready" && first.cached).toBe(true);
+    expect(texts(first)).toEqual(["done yesterday", "open", "parent"]);
+    store.release();
+    const after = p.last();
+    expect(after.phase === "ready" && after.cached).toBe(false);
+  });
+
+  it("an empty offline copy (first sign-in) keeps loading instead of claiming the data isn't there", async () => {
+    const store = new MemoryStore();
+    const d = desktop(store, sample());
+    await d.engine.syncNow();
+    const empty = new MemoryStore();
+    const cachedFirst = withOfflineCopy(store, empty);
+    store.hold();
+    const p = phone(cachedFirst);
+    expect(p.last().phase).toBe("loading");
+    store.release();
+    expect(p.last().phase).toBe("ready");
   });
 });
