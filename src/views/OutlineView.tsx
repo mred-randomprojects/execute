@@ -45,9 +45,11 @@ import { NO_SPELLCHECK } from "../ui/noSpellcheck";
 import { formatValue, markOn, valueOn } from "../store/habits";
 
 /**
- * Habits beside the day's commitments without being any: one chip each,
- * click to check in. Only the ones still in play today (habitsToLog) — a
- * weekly habit whose target is met stays out of the way.
+ * Habits beside the day's commitments without being any. Folded to one line
+ * with the count, so Today opens on the tasks; unfolded, a vertical checklist
+ * (21 dic: the sideways strip of chips was clutter, cut off past the sixth).
+ * Only the ones still in play today (habitsToLog) — a weekly habit whose
+ * target is met stays out of the way.
  */
 function HabitStrip({
   habits,
@@ -60,116 +62,84 @@ function HabitStrip({
   onToggle: (id: HabitId) => void;
   onOpen: () => void;
 }) {
-  // One line, scrolling sideways, instead of wrapping: at six or more habits
-  // the wrapped chips took two or three lines of the header, and that height
-  // came out of the list. The fades say there is more past either edge.
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ left: false, right: false });
-  useEffect(() => {
-    const el = scrollerRef.current;
-    if (el == null) return;
-    const update = () => {
-      const left = el.scrollLeft > 1;
-      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-      setEdges((e) => (e.left === left && e.right === right ? e : { left, right }));
-    };
-    update();
-    el.addEventListener("scroll", update, { passive: true });
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-    observer?.observe(el);
-    return () => {
-      el.removeEventListener("scroll", update);
-      observer?.disconnect();
-    };
-  }, [habits]);
-  const mask = edgeMask(edges.left, edges.right);
+  const [open, setOpen] = useState(false);
+  const answered = habits.filter((h) => (h.measure != null ? valueOn(h, today) != null : markOn(h, today) != null)).length;
   return (
-    <div className="mt-2.5 flex items-center gap-2">
-      <button
-        type="button"
-        tabIndex={-1}
-        onClick={onOpen}
-        className="eyebrow shrink-0 hover:text-ink"
-        title="Go to Habits & KPIs (6)"
-      >
-        Habits
-      </button>
-      <div
-        ref={scrollerRef}
-        // A mouse wheel only scrolls vertically, and the header has nowhere to
-        // go vertically: turn it sideways while the chips overflow.
-        onWheel={(e) => {
-          const el = e.currentTarget;
-          if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) {
-            el.scrollLeft += e.deltaY;
-          }
-        }}
-        className="scrollbar-none flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto"
-        style={mask == null ? undefined : { maskImage: mask, WebkitMaskImage: mask }}
-      >
-        {habits.map((h) => {
-          if (h.measure != null) {
-            const value = valueOn(h, today);
-            return (
-              <button
-                key={h.id}
-                type="button"
-                tabIndex={-1}
-                onClick={(e) => {
-                  e.currentTarget.blur();
-                  onToggle(h.id);
-                }}
-                title={value == null ? `Log ${h.name || "KPI"} for today` : "Logged today — click to change"}
-                className={[
-                  "flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-[3px] text-[12px] transition-colors",
-                  value != null
-                    ? "border-accent/50 bg-accent-soft text-accent"
-                    : "border-line-strong text-ink-soft hover:border-accent/60 hover:text-ink",
-                ].join(" ")}
-              >
-                <span aria-hidden="true" className="mono">{value == null ? "#" : formatValue(h.measure, value)}</span>
-                <span className="max-w-[160px] truncate">{h.name || "Untitled KPI"}</span>
-              </button>
-            );
-          }
-          const mark = markOn(h, today);
-          const done = mark === "done";
-          return (
-            <button
-              key={h.id}
-              type="button"
-              tabIndex={-1}
-              aria-pressed={done}
-              onClick={(e) => {
-                e.currentTarget.blur();
-                onToggle(h.id);
-              }}
-              title={done ? "Done today — click to undo" : `Check in ${h.name || "habit"} for today`}
-              className={[
-                "flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-[3px] text-[12px] transition-colors",
-                done
-                  ? "border-accent/50 bg-accent-soft text-accent"
-                  : mark != null
-                    ? "border-line text-ink-faint"
-                    : "border-line-strong text-ink-soft hover:border-accent/60 hover:text-ink",
-              ].join(" ")}
-            >
-              <span aria-hidden="true">{done ? "✓" : mark === "skip" ? "–" : mark === "missed" ? "×" : "○"}</span>
-              <span className="max-w-[160px] truncate">{h.name || "Untitled habit"}</span>
-            </button>
-          );
-        })}
+    <div className="mt-2.5">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={(e) => {
+            e.currentTarget.blur();
+            setOpen((o) => !o);
+          }}
+          aria-expanded={open}
+          className="eyebrow flex items-center gap-2 hover:text-ink"
+          title={open ? "Fold the habits" : "Show today's habits"}
+        >
+          <span>Habits</span>
+          <span className="mono">
+            {answered}/{habits.length}
+          </span>
+          <span aria-hidden="true">{open ? "▾" : "▸"}</span>
+        </button>
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={onOpen}
+          className="text-[11px] text-ink-faint hover:text-ink"
+          title="Go to Habits & KPIs (6)"
+        >
+          all habits →
+        </button>
       </div>
+      {open && (
+        <ul className="mt-1.5 flex flex-col">
+          {habits.map((h) => {
+            const measure = h.measure;
+            const kpi = measure != null;
+            const value = kpi ? valueOn(h, today) : null;
+            const mark = kpi ? null : markOn(h, today);
+            const done = kpi ? value != null : mark === "done";
+            const symbol = measure != null ? (value == null ? "#" : formatValue(measure, value)) : done ? "✓" : mark === "skip" ? "–" : mark === "missed" ? "×" : "";
+            return (
+              <li key={h.id}>
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-pressed={done}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    onToggle(h.id);
+                  }}
+                  title={
+                    kpi
+                      ? value == null ? `Log ${h.name || "KPI"} for today` : "Logged today — click to change"
+                      : done ? "Done today — click to undo" : `Check in ${h.name || "habit"} for today`
+                  }
+                  className="flex w-full items-center gap-2.5 py-1 text-left text-[13px] hover:text-ink"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={[
+                      "mono grid h-4 min-w-4 shrink-0 place-items-center border px-0.5 text-[10px]",
+                      done ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-ink-faint",
+                    ].join(" ")}
+                  >
+                    {symbol}
+                  </span>
+                  <span className={["truncate", done || mark != null ? "text-ink-faint" : "text-ink-soft"].join(" ")}>
+                    {h.name || (kpi ? "Untitled KPI" : "Untitled habit")}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
-}
-
-/** A fade on whichever edge of a sideways scroller has more past it. */
-function edgeMask(left: boolean, right: boolean): string | null {
-  if (!left && !right) return null;
-  const start = left ? "transparent, black 24px" : "black, black";
-  const end = right ? "black calc(100% - 32px), transparent" : "black";
-  return `linear-gradient(to right, ${start}, ${end})`;
 }
 
 const TITLES = VIEW_TITLES;

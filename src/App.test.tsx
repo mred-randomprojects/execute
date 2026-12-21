@@ -2811,6 +2811,9 @@ describe("Not forgetting to log habits", () => {
     });
     await runCommand(/^Check in: Meditate \(today\)$/);
     await waitFor(() => expect(mark("Meditate", today())).toBe("done"));
+    // The strip starts folded to one line; unfold it to check in.
+    expect(screen.queryByTitle("Check in Floss for today")).toBeNull();
+    fireEvent.click(screen.getByTitle("Show today's habits"));
     fireEvent.click(screen.getByTitle("Check in Floss for today"));
     await waitFor(() => expect(mark("Floss", today())).toBe("done"));
   });

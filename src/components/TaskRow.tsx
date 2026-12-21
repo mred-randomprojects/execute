@@ -483,7 +483,7 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
       {/* The deferral ledger, in the ordinary list — not just inside the review.
           Only while the task is still open: once it's resolved the history is
           a curiosity, and the row has enough on it already. */}
-      {isOpen(task) && !editing && <DeferralBadges task={task} loudOnly={ed.touch} />}
+      {isOpen(task) && !editing && <DeferralBadges task={task} loudOnly />}
 
       {task.estimatedMinutes != null && isOpen(task) && !editing && (
         <BlockPips minutes={task.estimatedMinutes} className="opacity-80" />
@@ -546,8 +546,11 @@ export function TaskRow({ task, depth }: { task: Task; depth: number }) {
         <span
           className={[
             "mono shrink-0 rounded-sm px-1.5 py-[1px] text-[10px] font-medium",
+            // Overdue reads in plain red text, no box: on a Today with a
+            // pile of leftovers the boxes made a red column (21 dic), and
+            // the banner above already says how many are late.
             task.plannedFor < ed.today
-              ? "bg-bad-soft text-bad"
+              ? "text-bad/80"
               : plannedToday
                 ? "bg-accent-soft text-accent"
                 : "bg-surface-2 text-ink-faint",
