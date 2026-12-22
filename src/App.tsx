@@ -183,6 +183,7 @@ import { presenceSnapshot } from "./store/presence";
 import { isRunning, workingOn } from "./store/work";
 import { useWorkAwake } from "./ui/useWorkAwake";
 import { SidebarWork } from "./components/WorkClock";
+import { WindowButtons } from "./components/WindowButtons";
 import { currentRun } from "./store/streak";
 import { suggestedCapacityBlocks } from "./store/capacity";
 import { DayStreak } from "./components/DayStreak";
@@ -2736,14 +2737,14 @@ export function App() {
     { id: "search", label: "Search all tasks", aliases: ["find"], hint: "⌘⇧f", run: openSearch },
     { id: "filter", label: "Filter this view", aliases: ["search", "narrow"], hint: "⌘f", run: openFilter },
     { id: "today", label: "Go to Today", hint: "1", run: cmd.gotoView("today") },
-    { id: "backlog", label: "Go to Backlog", hint: "2", run: cmd.gotoView("backlog") },
-    { id: "all", label: "Go to All", hint: "3", run: cmd.gotoView("all") },
-    { id: "projects", label: "Go to Projects", hint: "4", run: cmd.gotoView("projects") },
-    { id: "recurring", label: "Go to Recurring", hint: "5", run: cmd.gotoView("recurring") },
+    { id: "backlog", label: "Go to Backlog", hint: "3", run: cmd.gotoView("backlog") },
+    { id: "all", label: "Go to All", hint: "4", run: cmd.gotoView("all") },
+    { id: "projects", label: "Go to Projects", hint: "5", run: cmd.gotoView("projects") },
+    { id: "recurring", label: "Go to Recurring", hint: "6", run: cmd.gotoView("recurring") },
     {
       id: "habits",
       label: "Go to Habits & KPIs",
-      hint: "6",
+      hint: "2",
       aliases: ["habit", "streak", "routine", "kpi", "metrics", "measure"],
       run: cmd.gotoView("habits"),
     },
@@ -3098,6 +3099,7 @@ export function App() {
   return (
     <div className="relative flex h-full overflow-hidden bg-bg text-ink" spellCheck={false}>
       <div className="drag-region absolute inset-x-0 top-0 z-20 h-7" />
+      <WindowButtons />
 
       <Sidebar
         view={view}

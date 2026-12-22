@@ -59,6 +59,8 @@ import type { PresenceSnapshot } from "./presence";
 // and we fall back to localStorage, so the renderer runs either way.
 interface ExecuteBridge {
   isElectron: boolean;
+  /** Close, minimize or zoom the frameless desktop window. */
+  windowControl?: (action: "close" | "minimize" | "zoom") => void;
   loadStore: () => Promise<unknown>;
   saveStore: (data: AppState) => Promise<boolean>;
   /** The same write, finished before it returns: for a window that is closing.

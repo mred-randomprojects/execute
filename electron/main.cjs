@@ -442,6 +442,16 @@ function startPresence() {
 }
 
 function registerIpc() {
+  ipcMain.on("window:control", (event, action) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win == null) return;
+    if (action === "close") win.close();
+    else if (action === "minimize") win.minimize();
+    else if (action === "zoom") {
+      if (win.isMaximized()) win.unmaximize();
+      else win.maximize();
+    }
+  });
   ipcMain.handle("presence:update", (_event, next) => {
     applyPresence(next ?? {});
     return true;
@@ -546,7 +556,10 @@ function createWindow() {
     minHeight: 600,
     show: false,
     backgroundColor: "#f1f1ef",
-    titleBarStyle: "hiddenInset",
+    // Square corners, like everything inside: macOS only allows them on a window
+    // with no frame, so the renderer draws close/minimize/zoom (WindowButtons).
+    frame: false,
+    roundedCorners: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,

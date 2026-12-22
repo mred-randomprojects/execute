@@ -20,6 +20,8 @@ User manual: `README.md`. Recent work: `tail -n 20 bitacora.md`.
 | Scheduling, dates, recurrence | `src/store/dates.ts`, `when.ts`, `recurrence.ts` | `docs/scheduling.md` |
 | Agent socket / task queue scripts | `electron/agent.cjs`, `scripts/agent*.mjs` | — |
 | Themes | `src/theme.css` (default Carbon, dark; theme is per device, not synced). Sharp edges: `tailwind.config.ts` sets every radius to 0, `full` included | — |
+| Desktop window: frameless with square corners (macOS allows them only without a frame, so no native full screen); the app draws close/minimize/zoom | `electron/main.cjs` (`createWindow`, `window:control`), `src/components/WindowButtons.tsx` | — |
+| Project colours: the stored hex is a key; draw with `projectPaint`, never `project.color` | `src/types.ts` | — |
 | Phone swipes | `TaskRow.tsx` (gesture, `ed.swipe`), `ReadOnlyApp.tsx` (Decide panel, undo); drop = `setWontDo` in `intents.ts` | — |
 
 Phone UI without Firebase: `pnpm dev`, open `/phone-demo.html` (`src/viewer/PhoneDemo.tsx`, made-up data, real intents). Swipes use native touch listeners (`passive: false`): iOS Safari ignored the pointer-event version. The header pads `env(safe-area-inset-top)` because `viewport-fit=cover` draws the home-screen app under the status bar.

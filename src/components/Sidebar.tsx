@@ -49,11 +49,11 @@ export function Sidebar({
 }) {
   const items: NavDef[] = [
     { key: "today", label: "Today", hint: "1", badge: todayRemaining },
-    { key: "backlog", label: "Backlog", hint: "2", badge: backlog },
-    { key: "all", label: "All", hint: "3" },
-    { key: "projects", label: "Projects", hint: "4", badge: projectCount },
-    { key: "recurring", label: "Recurring", hint: "5", badge: recurring },
-    { key: "habits", label: "Habits & KPIs", hint: "6", badge: habitsPending },
+    { key: "habits", label: "Habits & KPIs", hint: "2", badge: habitsPending },
+    { key: "backlog", label: "Backlog", hint: "3", badge: backlog },
+    { key: "all", label: "All", hint: "4" },
+    { key: "projects", label: "Projects", hint: "5", badge: projectCount },
+    { key: "recurring", label: "Recurring", hint: "6", badge: recurring },
     { key: "trash", label: "Trash", hint: "7", badge: trash },
   ];
 

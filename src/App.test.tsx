@@ -640,7 +640,7 @@ describe("Trash", () => {
     expect(await screen.findByText("disposable")).toBeTruthy();
 
     fireEvent.click(screen.getByText("Restore"));
-    fireEvent.keyDown(document.body, { key: "3" }); // All view
+    fireEvent.keyDown(document.body, { key: "4" }); // All view
     expect(await screen.findByText("disposable")).toBeTruthy();
   });
 
@@ -674,7 +674,7 @@ describe("Trash", () => {
     await waitFor(() => expect(screen.queryByText("one")).toBeNull());
     expect(cursorText()).toContain("three");
 
-    fireEvent.keyDown(document.body, { key: "3" }); // All
+    fireEvent.keyDown(document.body, { key: "4" }); // All
     expect(await screen.findByText("two")).toBeTruthy();
     expect(screen.queryByText("one")).toBeNull();
   });
@@ -1070,7 +1070,7 @@ describe("Reorder", () => {
       setHorizonMany([b], { unit: "month", anchor: monthKeyOffset(today, 1) });
     });
     blurActive();
-    fireEvent.keyDown(document.body, { key: "2" }); // → Later, by date
+    fireEvent.keyDown(document.body, { key: "3" }); // → Later, by date
     await screen.findByText("week-one");
     // The two week tasks share a bucket; the month one renders below, in its own.
     expect(precedes("week-two", "month-later")).toBe(true);
@@ -1171,7 +1171,7 @@ describe("Select all (⌘a)", () => {
     await screen.findByText("Errands");
 
     blurActive();
-    fireEvent.keyDown(document.body, { key: "3" }); // All — grouped by project
+    fireEvent.keyDown(document.body, { key: "4" }); // All — grouped by project
     await screen.findByText("inbox one");
 
     // The cursor is on the filed task, so the first ⌘a takes Errands alone.
@@ -1224,7 +1224,7 @@ describe("Detail panel", () => {
     render(<App />);
     await addTask("dived");
     blurActive();
-    fireEvent.keyDown(document.body, { key: "3" }); // All: the project row sits above the task
+    fireEvent.keyDown(document.body, { key: "4" }); // All: the project row sits above the task
     fireEvent.click(await screen.findByText("dived"));
     blurActive();
 
@@ -1342,7 +1342,7 @@ describe("Detail panel", () => {
     await waitFor(() => expect(screen.queryByText("dated")).toBeNull()); // left Today
 
     blurActive();
-    fireEvent.keyDown(document.body, { key: "3" }); // All
+    fireEvent.keyDown(document.body, { key: "4" }); // All
     expect(await screen.findByText("dated")).toBeTruthy();
     expect(screen.getByText("in 3d")).toBeTruthy(); // the date chip
   });
@@ -1385,7 +1385,7 @@ describe("Today without suggestions", () => {
     await waitFor(() => expect(screen.queryByText("water plants")).toBeNull());
 
     // A repeat made today gets its task tomorrow; Today doesn't offer it either.
-    fireEvent.keyDown(document.body, { key: "5" });
+    fireEvent.keyDown(document.body, { key: "6" });
     const cap = await screen.findByPlaceholderText(/New recurring task/);
     fireEvent.change(cap, { target: { value: "Standup" } });
     fireEvent.keyDown(cap, { key: "Enter" });
@@ -1471,7 +1471,7 @@ describe("Keyboard-only outline control", () => {
     await screen.findByPlaceholderText("Add a task for today…");
     blurActive();
     act(() => createProject("Empty Project"));
-    fireEvent.keyDown(document.body, { key: "4" }); // Projects index
+    fireEvent.keyDown(document.body, { key: "5" }); // Projects index
 
     const label = await screen.findByText("Empty Project");
     fireEvent.click(label); // focus the project row
@@ -1605,7 +1605,7 @@ describe("Schedule picker (s)", () => {
     // Planned for tomorrow (a future date) → drops out of Today…
     await waitFor(() => expect(screen.queryByText("call the bank")).toBeNull());
     // …and is still there in All.
-    fireEvent.keyDown(document.body, { key: "3" });
+    fireEvent.keyDown(document.body, { key: "4" });
     expect(await screen.findByText("call the bank")).toBeTruthy();
   });
 
@@ -1629,7 +1629,7 @@ describe("Schedule picker (s)", () => {
 
     fireEvent.keyDown(when, { key: "Enter" });
     await waitFor(() => expect(screen.queryByText("draft the proposal")).toBeNull());
-    fireEvent.keyDown(document.body, { key: "2" }); // Later
+    fireEvent.keyDown(document.body, { key: "3" }); // Later
     expect(await screen.findByText("draft the proposal")).toBeTruthy();
     expect(screen.getByText("Next week")).toBeTruthy(); // its bucket header
   });
@@ -1652,7 +1652,7 @@ describe("Schedule picker (s)", () => {
     fireEvent.keyDown(when, { key: "Enter" });
 
     await waitFor(() => expect(screen.queryByText("dentist")).toBeNull()); // left Today
-    fireEvent.keyDown(document.body, { key: "3" }); // All
+    fireEvent.keyDown(document.body, { key: "4" }); // All
     expect(await screen.findByText("dentist")).toBeTruthy();
     expect(screen.getByText("in 4d")).toBeTruthy(); // the date chip
   });
@@ -1704,7 +1704,7 @@ describe("Command palette", () => {
     // It becomes a soft horizon, so it drops out of Today…
     await waitFor(() => expect(screen.queryByText("groceries")).toBeNull());
     // …and surfaces in the Later/Backlog view (non-dated tasks).
-    fireEvent.keyDown(document.body, { key: "2" });
+    fireEvent.keyDown(document.body, { key: "3" });
     expect(await screen.findByText("groceries")).toBeTruthy();
   });
 
@@ -1727,7 +1727,7 @@ describe("Command palette", () => {
     fireEvent.keyDown(palette, { key: "Enter" });
 
     await waitFor(() => expect(screen.queryByText("dentist")).toBeNull()); // left Today
-    fireEvent.keyDown(document.body, { key: "3" }); // All
+    fireEvent.keyDown(document.body, { key: "4" }); // All
     expect(await screen.findByText("dentist")).toBeTruthy();
     expect(screen.getByText("in 5d")).toBeTruthy(); // the date chip
   });
@@ -1753,7 +1753,7 @@ describe("Command palette", () => {
     fireEvent.keyDown(palette, { key: "Enter" });
 
     await waitFor(() => expect(screen.queryByText("dentist")).toBeNull()); // left Today
-    fireEvent.keyDown(document.body, { key: "3" }); // All
+    fireEvent.keyDown(document.body, { key: "4" }); // All
     expect(await screen.findByText("dentist")).toBeTruthy();
     expect(screen.getByText("in 2d")).toBeTruthy(); // the date chip
   });
@@ -1817,7 +1817,7 @@ describe("Command palette", () => {
     fireEvent.keyDown(palette, { key: "Enter" });
 
     await waitFor(() => expect(screen.queryByText("laundry")).toBeNull());
-    fireEvent.keyDown(document.body, { key: "3" }); // All
+    fireEvent.keyDown(document.body, { key: "4" }); // All
     expect(await screen.findByText("laundry")).toBeTruthy();
     expect(screen.getByText("in 6d")).toBeTruthy();
   });
@@ -1852,7 +1852,7 @@ describe("Command palette", () => {
     render(<App />);
     await screen.findByPlaceholderText("Add a task for today…");
     blurActive();
-    fireEvent.keyDown(document.body, { key: "4" }); // Projects index
+    fireEvent.keyDown(document.body, { key: "5" }); // Projects index
 
     fireEvent.click(await screen.findByText("+ Project"));
 
@@ -1869,7 +1869,7 @@ describe("Command palette", () => {
     await screen.findByPlaceholderText("Add a task for today…");
     blurActive();
     act(() => createProject("Work"));
-    fireEvent.keyDown(document.body, { key: "4" }); // Projects index
+    fireEvent.keyDown(document.body, { key: "5" }); // Projects index
 
     fireEvent.doubleClick(await screen.findByText("Work"));
     const projectName = await screen.findByDisplayValue("Work");
@@ -1885,7 +1885,7 @@ describe("Project collapse", () => {
     render(<App />);
     await addTask("alpha");
     blurActive();
-    fireEvent.keyDown(document.body, { key: "3" }); // All view (grouped by project)
+    fireEvent.keyDown(document.body, { key: "4" }); // All view (grouped by project)
 
     fireEvent.keyDown(document.body, { key: "ArrowUp" }); // focus the project header row
     fireEvent.keyDown(document.body, { key: "ArrowLeft" }); // collapse
@@ -2008,7 +2008,7 @@ describe("Scheduling (the s picker)", () => {
     await waitFor(() => expect(screen.queryByText("write spec")).toBeNull());
 
     blurActive();
-    fireEvent.keyDown(document.body, { key: "2" }); // Later view (by-date default)
+    fireEvent.keyDown(document.body, { key: "3" }); // Later view (by-date default)
     expect(await screen.findByText("write spec")).toBeTruthy();
     expect(screen.getByText("This week")).toBeTruthy(); // the bucket header
   });
@@ -2021,7 +2021,7 @@ describe("Scheduling (the s picker)", () => {
     await runCommand(CMD.schedLater);
     await waitFor(() => expect(screen.queryByText("prep slides")).toBeNull());
 
-    fireEvent.keyDown(document.body, { key: "3" }); // All
+    fireEvent.keyDown(document.body, { key: "4" }); // All
     expect(await screen.findByText("prep slides")).toBeTruthy();
     expect(screen.getByText("tomorrow")).toBeTruthy(); // the date chip
   });
@@ -2031,7 +2031,7 @@ describe("Scheduling (the s picker)", () => {
     await addTask("stepper"); // planned today
     blurActive();
 
-    fireEvent.keyDown(document.body, { key: "3" }); // All — stays visible while stepping
+    fireEvent.keyDown(document.body, { key: "4" }); // All — stays visible while stepping
     await screen.findByText("stepper");
 
     await runCommand(CMD.schedLater);
@@ -2059,7 +2059,7 @@ describe("Scheduling (the s picker)", () => {
     fireEvent.click(within(picker).getByText("Someday"));
 
     blurActive();
-    fireEvent.keyDown(document.body, { key: "2" }); // Later view
+    fireEvent.keyDown(document.body, { key: "3" }); // Later view
     expect(await screen.findByText("Someday")).toBeTruthy(); // by-date bucket
 
     fireEvent.click(screen.getByText("By project"));
@@ -2093,7 +2093,7 @@ describe("Cascade a schedule change to subtasks", () => {
 
     // Both now carry the This-week horizon → they appear in Later together.
     blurActive();
-    fireEvent.keyDown(document.body, { key: "2" });
+    fireEvent.keyDown(document.body, { key: "3" });
     expect(await screen.findByText("big rock")).toBeTruthy();
     expect(await screen.findByText("pebble")).toBeTruthy();
 
@@ -2117,7 +2117,7 @@ describe("Cascade a schedule change to subtasks", () => {
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Enter" });
 
     blurActive();
-    fireEvent.keyDown(document.body, { key: "2" }); // Later
+    fireEvent.keyDown(document.body, { key: "3" }); // Later
     expect(await screen.findByText("big rock")).toBeTruthy();
     expect(await screen.findByText("pebble")).toBeTruthy();
   });
@@ -2136,7 +2136,7 @@ describe("Cascade a schedule change to subtasks", () => {
     expect(await screen.findByText("pebble")).toBeTruthy();
     // …while the parent moved to the This-week bucket in Later.
     blurActive();
-    fireEvent.keyDown(document.body, { key: "2" });
+    fireEvent.keyDown(document.body, { key: "3" });
     expect(await screen.findByText("big rock")).toBeTruthy();
     expect(screen.getByText("This week")).toBeTruthy();
   });
@@ -2339,7 +2339,7 @@ describe("Recurring tasks", () => {
     blurActive(); // the Today capture bar auto-focuses on mount
 
     // Go to the Recurring view and capture a recurrence (defaults to Every day).
-    fireEvent.keyDown(document.body, { key: "5" });
+    fireEvent.keyDown(document.body, { key: "6" });
     const cap = await screen.findByPlaceholderText(/New recurring task/);
     fireEvent.change(cap, { target: { value: "Morning ritual" } });
     fireEvent.keyDown(cap, { key: "Enter" });
@@ -2361,7 +2361,7 @@ describe("Recurring tasks", () => {
     expect(screen.queryByText("Morning ritual")).toBeNull();
 
     // Take it on from Recurring: the cursor is on its step, `t` accepts today's.
-    fireEvent.keyDown(document.body, { key: "5" });
+    fireEvent.keyDown(document.body, { key: "6" });
     await screen.findByText("Brush teeth");
     fireEvent.keyDown(document.body, { key: "ArrowDown" });
     await runCommand(CMD.schedLater);
@@ -2376,7 +2376,7 @@ describe("Recurring tasks", () => {
     render(<App />);
     await screen.findByPlaceholderText("Add a task for today…");
     blurActive();
-    fireEvent.keyDown(document.body, { key: "5" });
+    fireEvent.keyDown(document.body, { key: "6" });
     const cap = await screen.findByPlaceholderText(/New recurring task/);
     fireEvent.change(cap, { target: { value: "Standup" } });
     fireEvent.keyDown(cap, { key: "Enter" });
@@ -2395,7 +2395,7 @@ describe("Recurring tasks", () => {
     await screen.findByPlaceholderText("Add a task for today…");
     blurActive();
 
-    fireEvent.keyDown(document.body, { key: "5" });
+    fireEvent.keyDown(document.body, { key: "6" });
     const cap = await screen.findByPlaceholderText(/New recurring task/);
     fireEvent.change(cap, { target: { value: "Laundry" } });
     fireEvent.keyDown(cap, { key: "Enter" });
@@ -2419,7 +2419,7 @@ describe("Recurring tasks", () => {
     blurActive();
     act(() => createProject("Health"));
 
-    fireEvent.keyDown(document.body, { key: "5" }); // Recurring
+    fireEvent.keyDown(document.body, { key: "6" }); // Recurring
     const cap = await screen.findByPlaceholderText(/New recurring task/);
     fireEvent.change(cap, { target: { value: "Stretch" } });
     fireEvent.keyDown(cap, { key: "Enter" });
@@ -2620,7 +2620,7 @@ describe("Habits", () => {
     render(<App />);
     await screen.findByPlaceholderText("Add a task for today…");
     blurActive();
-    fireEvent.keyDown(document.body, { key: "6" });
+    fireEvent.keyDown(document.body, { key: "2" });
     expect(await screen.findByText("Start with one.")).toBeTruthy();
 
     fireEvent.keyDown(document.body, { key: "n" });
@@ -2652,7 +2652,7 @@ describe("Habits", () => {
       createHabit("Veggies");
     });
     blurActive();
-    fireEvent.keyDown(document.body, { key: "6" });
+    fireEvent.keyDown(document.body, { key: "2" });
     await screen.findByText("Veggies");
     const today = todayISO(getState().devDateOverride);
 
@@ -2690,7 +2690,7 @@ describe("Habits", () => {
     render(<App />);
     await screen.findByPlaceholderText("Add a task for today…");
     blurActive();
-    fireEvent.keyDown(document.body, { key: "6" });
+    fireEvent.keyDown(document.body, { key: "2" });
     fireEvent.keyDown(document.body, { key: "n" });
     const name = await screen.findByPlaceholderText("A habit, small enough to do on a bad day");
     fireEvent.keyDown(name, { key: "Escape" });
@@ -2701,7 +2701,7 @@ describe("Habits", () => {
     render(<App />);
     await screen.findByPlaceholderText("Add a task for today…");
     blurActive();
-    fireEvent.keyDown(document.body, { key: "6" });
+    fireEvent.keyDown(document.body, { key: "2" });
     fireEvent.keyDown(document.body, { key: "n" });
     const name = await screen.findByPlaceholderText("A habit, small enough to do on a bad day");
     fireEvent.change(name, { target: { value: "Floss" } });
@@ -2727,7 +2727,7 @@ describe("KPIs", () => {
     render(<App />);
     await screen.findByPlaceholderText("Add a task for today…");
     blurActive();
-    fireEvent.keyDown(document.body, { key: "6" });
+    fireEvent.keyDown(document.body, { key: "2" });
     fireEvent.keyDown(document.body, { key: "k" });
     const name = await screen.findByPlaceholderText(/What to measure/);
     fireEvent.change(name, { target: { value: "Dizzy spells 0-3+" } });
@@ -2781,7 +2781,7 @@ describe("KPIs", () => {
       createHabit("Dizzy spells", 7, { min: 0, max: 3, openTop: true, every: "day" });
     });
     blurActive();
-    fireEvent.keyDown(document.body, { key: "6" });
+    fireEvent.keyDown(document.body, { key: "2" });
     expect(await screen.findByText("Trend · Floss")).toBeTruthy();
     expect(screen.getByRole("button", { name: "3M" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.keyDown(document.body, { key: "g" });
@@ -2822,7 +2822,7 @@ describe("Not forgetting to log habits", () => {
     await mount(() => {
       createHabit("Stretch");
     });
-    fireEvent.click(screen.getAllByTitle("Habits & KPIs (6)")[0]);
+    fireEvent.click(screen.getAllByTitle("Habits & KPIs (2)")[0]);
     await screen.findByLabelText(new RegExp(`^${formatLong(today())}: `));
     const cell = () => screen.getByLabelText(new RegExp(`^${formatLong(today())}: `));
     for (const [want, label] of [

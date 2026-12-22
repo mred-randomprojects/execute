@@ -44,11 +44,11 @@ export const keymap: KeyBinding[] = [
 
   // ── views ─────────────────────────────────────────────────────────
   { key: "1", action: "view.today", context: ["normal", "habits", "trash"], displayKey: "1", description: "go to Today", section: "Views" },
-  { key: "2", action: "view.backlog", context: ["normal", "habits", "trash"], displayKey: "2", description: "go to Backlog", section: "Views" },
-  { key: "3", action: "view.all", context: ["normal", "habits", "trash"], displayKey: "3", description: "go to All", section: "Views" },
-  { key: "4", action: "view.projects", context: ["normal", "habits", "trash"], displayKey: "4", description: "go to Projects", section: "Views" },
-  { key: "5", action: "view.recurring", context: ["normal", "habits", "trash"], displayKey: "5", description: "go to Recurring", section: "Views" },
-  { key: "6", action: "view.habits", context: ["normal", "habits", "trash"], displayKey: "6", description: "go to Habits & KPIs", section: "Views" },
+  { key: "2", action: "view.habits", context: ["normal", "habits", "trash"], displayKey: "2", description: "go to Habits & KPIs", section: "Views" },
+  { key: "3", action: "view.backlog", context: ["normal", "habits", "trash"], displayKey: "3", description: "go to Backlog", section: "Views" },
+  { key: "4", action: "view.all", context: ["normal", "habits", "trash"], displayKey: "4", description: "go to All", section: "Views" },
+  { key: "5", action: "view.projects", context: ["normal", "habits", "trash"], displayKey: "5", description: "go to Projects", section: "Views" },
+  { key: "6", action: "view.recurring", context: ["normal", "habits", "trash"], displayKey: "6", description: "go to Recurring", section: "Views" },
   { key: "7", action: "view.trash", context: ["normal", "habits", "trash"], displayKey: "7", description: "go to Trash", section: "Views" },
   { key: "]", action: "period.next", context: ["normal", "habits", "trash"], displayKey: "[ / ]", description: "period tab: earlier / later (Today ↔ Tomorrow ↔ …)", section: "Views" },
   { key: "[", action: "period.prev", context: ["normal", "habits", "trash"] },

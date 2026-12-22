@@ -4,6 +4,8 @@ const { contextBridge, ipcRenderer } = require("electron");
 // filesystem directly; it loads/saves a single JSON document through here.
 contextBridge.exposeInMainWorld("execute", {
   isElectron: true,
+  // The window has no system frame, so the app draws its own three buttons.
+  windowControl: (action) => ipcRenderer.send("window:control", action),
   loadStore: () => ipcRenderer.invoke("store:load"),
   saveStore: (data) => ipcRenderer.invoke("store:save", data),
   // The same write, finished before it returns: only for a window that is

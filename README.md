@@ -71,7 +71,7 @@ keymap). Highlights:
 | `s` | **start working** on it — in progress, timer on · again: stop · when paused: resume |
 | `tab` / `⇧ tab` | indent / outdent |
 | `⌫` | won't do · press again to trash |
-| `1` – `7` | Today / Backlog / All / Projects / Recurring / Habits & KPIs / Trash · `[` `]` walk the period tabs |
+| `1` – `7` | Today / Habits & KPIs / Backlog / All / Projects / Recurring / Trash · `[` `]` walk the period tabs |
 | in Trash: `↑`/`↓` move, `↵` restore, `⌫` delete forever (it asks first) |
 | `⌘k` | **command palette — everything else lives here** |
 | `⌘f` | filter this view (esc clears) · `⌘⇧f` find any task |
@@ -119,7 +119,7 @@ data can later be analysed.
 
 ## Habits
 
-Things you keep rather than finish live in their own view (`6`), never in the
+Things you keep rather than finish live in their own view (`2`), never in the
 task tree, so a habit can't go overdue or change the day's counts. Each habit has a
 weekly target ("Run 3x" when you name it sets 3× a week), an optional cue
 ("after my morning coffee"), a two-week strip, a forgiving **strength** score
