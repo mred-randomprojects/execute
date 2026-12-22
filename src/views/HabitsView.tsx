@@ -57,8 +57,9 @@ export interface HabitEditing {
 // at the same widths, so a day sits in the same column on every row whatever
 // the row draws in it. Change a width here and every row moves together.
 
-/** One day's column: wide enough for a KPI's number; a habit's square sits centered in it. */
+/** One day's column, and the square drawn in it: the same for a habit and a KPI, so their edges line up. */
 const DAY_SLOT = 22;
+const DAY_BOX = "h-[20px] w-[20px]";
 const DAY_GAP = 3;
 /** The extra space before each Monday, so the weeks read as weeks. */
 const WEEK_GAP = 6;
@@ -145,7 +146,7 @@ function ColumnHead({
 }) {
   return (
     <div className={`sticky top-0 z-10 mb-1 flex shrink-0 items-end gap-3 overflow-hidden bg-bg px-3 pb-1 text-[10px] text-ink-faint ${className}`}>
-      <Lead>{null}</Lead>
+      {/* No lead slot: a section's heading starts at the row's left edge, like every other heading. */}
       <span className="min-w-0 flex-1">{label}</span>
       <div className="mono" aria-hidden="true">
         <DayStrip days={days}>
@@ -239,7 +240,7 @@ function DayCell({
       title={`${formatLong(date)} — ${state}${note === "" ? "" : `\n${note}`}`}
       aria-label={`${formatLong(date)}: ${state}${note === "" ? "" : `, note: ${note}`}`}
       className={[
-        "relative grid h-[16px] w-[16px] shrink-0 place-items-center rounded-none text-[9px] leading-none transition-colors",
+        `relative grid ${DAY_BOX} shrink-0 place-items-center rounded-none text-[9px] leading-none transition-colors`,
         mark === "done"
           ? "bg-accent"
           : mark === "skip"
@@ -666,7 +667,7 @@ function ValueCell({
             }
       }
       className={[
-        "mono relative grid h-[16px] w-[20px] shrink-0 place-items-center rounded-none text-[9px] leading-none transition-colors",
+        `mono relative grid ${DAY_BOX} shrink-0 place-items-center rounded-none text-[9px] leading-none transition-colors`,
         value != null
           ? ""
           : beforeStart
@@ -815,10 +816,10 @@ function KpiRow({
         </DayStrip>
 
         <Trail>
-        <span className="mono w-[44px] shrink-0 text-right text-[12px] text-ink" title={summary.title}>
+        <span className="mono w-[32px] shrink-0 text-right text-[11px] text-ink-soft lg:w-[84px]" title={summary.title}>
           {summary.main}
         </span>
-        <span className="mono w-[64px] shrink-0 text-right text-[11px] text-ink-soft" title={summary.title}>
+        <span className="mono w-[40px] shrink-0 whitespace-nowrap text-right text-[11px] text-ink-soft" title={summary.title}>
           {summary.aside}
         </span>
         </Trail>
@@ -884,15 +885,17 @@ export function HabitsView({
   const focused = habits.find((h) => h.id === cursorId) ?? null;
   const active = habits.filter((h) => h.archivedAt == null && h.measure == null);
   const kpis = habits.filter((h) => h.archivedAt == null && h.measure != null);
+  const kpisAllDaily = kpis.every((h) => h.measure?.every === "day");
   const archived = habits.filter((h) => h.archivedAt != null);
   const doneToday = active.filter((h) => markOn(h, today) === "done").length;
   const kpisLogged = kpis.filter((h) => loggedInPeriod(h, today) != null).length;
 
   // v26: a heading over each category's rows. Uncategorized rows come first
-  // (the sort puts them there) and need none.
+  // (the sort puts them there) and need none. Neither does a category of one:
+  // a heading over a single row groups nothing and reads as a stray subtitle.
   const grouped = (list: Habit[]) =>
     list.map((h, i) => {
-      const heading = h.category !== "" && (i === 0 || list[i - 1].category !== h.category);
+      const heading = h.category !== "" && list[i - 1]?.category !== h.category && list[i + 1]?.category === h.category;
       return heading ? (
         <Fragment key={`${h.id}-group`}>
           <div className={["eyebrow mb-1 px-3", i === 0 ? "mt-1" : "mt-4"].join(" ")}>{h.category}</div>
@@ -1016,10 +1019,12 @@ export function HabitsView({
                   }
                   trail={
                     <>
-                      <span className="w-[44px] shrink-0 text-right" title="Daily: the 7-day average. Weekly/monthly: the latest value.">
-                        7d / last
+                      <span className="w-[32px] shrink-0 whitespace-nowrap text-right lg:w-[84px]" title="Daily: the average of the last 7 days. Weekly/monthly: the latest value.">
+                        {kpisAllDaily ? "7d avg" : "7d / last"}
                       </span>
-                      <span className="w-[64px] shrink-0 text-right">vs</span>
+                      <span className="w-[40px] shrink-0 whitespace-nowrap text-right" title="Daily: the average of the last 28 days. Weekly/monthly: the value before.">
+                        {kpisAllDaily ? "28d" : "28d / prev"}
+                      </span>
                     </>
                   }
                 />

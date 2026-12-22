@@ -329,7 +329,7 @@ describe("KPIs", () => {
     const k = kpi("day", { "2026-10-07": 2, "2026-10-06": 0, "2026-09-20": 3 });
     const s = kpiSummary(k, "2026-10-07");
     expect(s.main).toBe("1");
-    expect(s.aside).toBe("28d 1.7");
+    expect(s.aside).toBe("1.7");
     expect(kpiSummary(kpi("day"), "2026-10-07").main).toBe("—");
   });
 
@@ -337,7 +337,7 @@ describe("KPIs", () => {
     const k = { ...kpi("month", { "2026-08-02": 52, "2026-09-03": 34 }), measure: { min: 0, max: 100, openTop: false, every: "month" as const } };
     const s = kpiSummary(k, "2026-10-07");
     expect(s.main).toBe("34");
-    expect(s.aside).toBe("was 52");
+    expect(s.aside).toBe("52");
   });
 
   it("a KPI's start counts its earliest value, like a habit's earliest mark", () => {

@@ -650,7 +650,7 @@ export function parseKpiName(raw: string): {
 export interface KpiSummary {
   /** The headline number: the latest value, or the recent average. */
   main: string;
-  /** What it's compared with — "28d 1.4", "was 52". */
+  /** What it is compared with: the 28-day average, or the value before. The column head says which. */
   aside: string;
   title: string;
 }
@@ -676,7 +676,7 @@ export function kpiSummary(h: Habit, today: ISODate): KpiSummary {
     const a28 = mean(w28);
     return {
       main: a7 == null ? "—" : one(a7),
-      aside: a28 == null ? "" : `28d ${one(a28)}`,
+      aside: a28 == null ? "" : one(a28),
       title: `Average of the logged days: last 7 (${w7.length} logged), last 28 (${w28.length} logged)`,
     };
   }
@@ -689,7 +689,7 @@ export function kpiSummary(h: Habit, today: ISODate): KpiSummary {
   const lastV = h.values[last];
   return {
     main: formatValue(m, lastV),
-    aside: before == null ? "" : `was ${formatValue(m, h.values[before])}`,
+    aside: before == null ? "" : formatValue(m, h.values[before]),
     title: before == null ? `Logged ${last}` : `Logged ${last}; the one before, ${before}`,
   };
 }
