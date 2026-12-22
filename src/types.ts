@@ -733,6 +733,45 @@ export const PROJECT_COLORS = [
   "#4e7135",
 ] as const;
 
+type ProjectColorKey = (typeof PROJECT_COLORS)[number];
+
+/**
+ * How each stored colour is painted. The stored values are keys: two of them
+ * were near-identical blues and all were too dark on Carbon, so what is drawn
+ * is a set of clearly different hues that read on every theme, and no saved
+ * project had to change.
+ */
+const PROJECT_PAINT: Record<ProjectColorKey, string> = {
+  "#2f4b8f": "#4a7de0",
+  "#8c4b2f": "#cf6b3f",
+  "#2f735f": "#33a37f",
+  "#7c3f64": "#c2588f",
+  "#7a651f": "#c49a2c",
+  "#4f5f9f": "#8a6fe0",
+  "#6d5f86": "#2d9fb5",
+  "#4e7135": "#83a83a",
+};
+
+/** The Inbox isn't a project of its own: a neutral square, never a project's colour. */
+const INBOX_PAINT = "#868b96";
+
+function isProjectColor(color: string): color is ProjectColorKey {
+  return color in PROJECT_PAINT;
+}
+
+/** The colour to draw for a project. Always go through this, never `project.color`. */
+export function projectPaint(project: Project): string {
+  if (project.id === DEFAULT_PROJECT_ID) return INBOX_PAINT;
+  return isProjectColor(project.color) ? PROJECT_PAINT[project.color] : project.color;
+}
+
+/** The first colour no project but the Inbox uses; when all are taken, they repeat in order. */
+export function freeProjectColor(projects: readonly Project[]): ProjectColorKey {
+  const real = projects.filter((p) => p.id !== DEFAULT_PROJECT_ID);
+  const used = new Set(real.map((p) => p.color));
+  return PROJECT_COLORS.find((c) => !used.has(c)) ?? PROJECT_COLORS[real.length % PROJECT_COLORS.length];
+}
+
 /** The default project's name: where every capture without a project lands. Not renameable. */
 export const INBOX_NAME = "Inbox";
 

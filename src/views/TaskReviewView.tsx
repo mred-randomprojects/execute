@@ -1,3 +1,4 @@
+import { projectPaint } from "../types";
 import { useEffect, useRef, useState } from "react";
 import type { ISODate, Project, Task, TaskId } from "../types";
 import { ActionChip } from "../components/ActionChip";
@@ -254,7 +255,7 @@ function ReviewTaskRow({
           <>
             <span
               className="h-[7px] w-[7px] shrink-0 rounded-full"
-              style={{ backgroundColor: context.project.color }}
+              style={{ backgroundColor: projectPaint(context.project) }}
             />
             <span className="shrink-0">{context.project.name}</span>
           </>

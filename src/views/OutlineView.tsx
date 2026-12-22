@@ -1,3 +1,4 @@
+import { projectPaint } from "../types";
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type {
@@ -401,7 +402,7 @@ function ProjectDivider({
           onCycleColor(group.project.id);
         }}
         className="h-[7px] w-[7px] shrink-0 rounded-full ring-1 ring-inset ring-black/10 transition-transform hover:scale-125"
-        style={{ backgroundColor: group.project.color }}
+        style={{ backgroundColor: projectPaint(group.project) }}
         aria-label={`Cycle color for ${group.project.name}`}
       />
       {editing ? (
@@ -429,7 +430,7 @@ function ProjectDivider({
       )}
       <span
         className="h-px flex-1"
-        style={{ backgroundColor: group.project.color, opacity: 0.3 }}
+        style={{ backgroundColor: projectPaint(group.project), opacity: 0.3 }}
       />
       <span className="mono shrink-0 text-[11px] text-ink-faint">
         {group.tasks.length}

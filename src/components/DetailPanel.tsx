@@ -1,3 +1,4 @@
+import { projectPaint } from "../types";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { ISODate, LogEntry, Project, ProjectId, Task, TaskPriority } from "../types";
@@ -343,7 +344,7 @@ export function DetailPanel({
               >
                 <span
                   className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: project.color }}
+                  style={{ backgroundColor: projectPaint(project) }}
                 />
                 <span className="truncate">{project.name}</span>
               </button>

@@ -1,3 +1,4 @@
+import { projectPaint } from "../types";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AppState, HabitId, HabitMark, ISODate, ProjectId, TaskId } from "../types";
 import { PhoneHabits } from "./PhoneHabits";
@@ -360,7 +361,7 @@ export function ReadOnlyApp({
                   <section key={group.project.id} className="px-2">
                     <ReadOnlyDivider
                       name={group.project.name}
-                      color={group.project.color}
+                      color={projectPaint(group.project)}
                       count={group.tasks.length}
                       collapsed={isCollapsed}
                       onToggle={() => toggleProject(group.project.id)}

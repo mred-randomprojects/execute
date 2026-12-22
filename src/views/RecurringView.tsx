@@ -1,3 +1,4 @@
+import { projectPaint } from "../types";
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import type { Project, RecurrenceId, RecurrenceRule, Task, TaskId } from "../types";
@@ -61,7 +62,7 @@ function ProjectChip({ project, onClick }: { project: Project; onClick?: () => v
     >
       <span
         className="h-[6px] w-[6px] shrink-0 rounded-full"
-        style={{ backgroundColor: project.color }}
+        style={{ backgroundColor: projectPaint(project) }}
       />
       <span className="max-w-[120px] truncate">{project.name}</span>
     </button>

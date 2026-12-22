@@ -1,3 +1,4 @@
+import { projectPaint } from "../types";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Project, Task, TaskId } from "../types";
 import { NO_SPELLCHECK } from "../ui/noSpellcheck";
@@ -213,7 +214,7 @@ function ResultRow({
             <span
               aria-hidden
               className="h-1.5 w-1.5 shrink-0 rounded-full"
-              style={{ backgroundColor: project.color }}
+              style={{ backgroundColor: projectPaint(project) }}
             />
           )}
           <span className="truncate">{trail.join(" › ")}</span>

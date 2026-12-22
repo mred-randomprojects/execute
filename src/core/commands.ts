@@ -21,7 +21,7 @@ import type {
   ThemeName,
   WontDo,
 } from "../types";
-import { DEFAULT_PROJECT_ID, INBOX_NAME, MAX_DAY_RECORDS, PROJECT_COLORS } from "../types";
+import { DEFAULT_PROJECT_ID, INBOX_NAME, MAX_DAY_RECORDS, PROJECT_COLORS, freeProjectColor } from "../types";
 import {
   assignProjectDeep,
   findById,
@@ -517,7 +517,7 @@ export function applyCommand(s: AppState, cmd: Command, ctx: CommandContext): Ap
           {
             id: cmd.id,
             name: cmd.name.trim() || "New project",
-            color: PROJECT_COLORS[s.projects.length % PROJECT_COLORS.length],
+            color: freeProjectColor(s.projects),
             createdAt: now,
             updatedAt: now,
           },
@@ -533,7 +533,7 @@ export function applyCommand(s: AppState, cmd: Command, ctx: CommandContext): Ap
     case "splitInbox": {
       const inbox = s.projects.find((p) => p.id === DEFAULT_PROJECT_ID);
       if (inbox == null || inbox.name === INBOX_NAME || s.projects.some((p) => p.id === cmd.id)) return s;
-      const moved: Project = { id: cmd.id, name: inbox.name, color: inbox.color, createdAt: now, updatedAt: now };
+      const moved: Project = { id: cmd.id, name: inbox.name, color: freeProjectColor(s.projects), createdAt: now, updatedAt: now };
       const inInbox = new Set(s.tasks.filter((t) => t.projectId === DEFAULT_PROJECT_ID).map((t) => t.id));
       const projects = s.projects.flatMap((p) => (p.id === DEFAULT_PROJECT_ID ? [{ ...p, name: INBOX_NAME }, moved] : [p]));
       return {

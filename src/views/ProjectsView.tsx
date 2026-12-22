@@ -1,3 +1,4 @@
+import { projectPaint } from "../types";
 import { useEffect, useRef } from "react";
 import type { OutlineId, ProjectId } from "../types";
 import { projectRowId } from "../types";
@@ -80,7 +81,7 @@ function ProjectRow({
           onCycleColor(project.id);
         }}
         className="h-3 w-3 shrink-0 rounded-full ring-1 ring-inset ring-black/10 transition-transform hover:scale-110"
-        style={{ backgroundColor: project.color }}
+        style={{ backgroundColor: projectPaint(project) }}
         aria-label={`Cycle color for ${project.name}`}
       />
 

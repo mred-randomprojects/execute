@@ -1,3 +1,4 @@
+import { projectPaint } from "../types";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Project, ProjectId } from "../types";
 import { NO_SPELLCHECK } from "../ui/noSpellcheck";
@@ -118,7 +119,7 @@ export function ProjectPicker({
               >
                 <span
                   className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: p.color }}
+                  style={{ backgroundColor: projectPaint(p) }}
                 />
                 <span className="min-w-0 flex-1 truncate">{p.name}</span>
                 {current === p.id && <span className="shrink-0 text-[11px] text-accent">●</span>}

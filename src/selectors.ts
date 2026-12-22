@@ -1,3 +1,4 @@
+import { projectPaint } from "./types";
 import type {
   AppState,
   Horizon,
@@ -888,7 +889,7 @@ export function resolveZoom(
       kind: "project",
       rootId: projectRowId(project.id),
       title: project.name,
-      color: project.color,
+      color: projectPaint(project),
       subtree: tasks.filter((t) => t.projectId === project.id),
       crumbs: [home],
     };
@@ -912,7 +913,7 @@ export function resolveZoom(
     kind: "task",
     rootId: target.id,
     title: titleOf(target.text),
-    color: project?.color ?? null,
+    color: project == null ? null : projectPaint(project),
     subtree: target.children,
     crumbs,
   };
