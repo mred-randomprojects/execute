@@ -16,7 +16,9 @@ module.exports = {
     },
     // Ship only the Electron shell + built renderer; leave source/tooling out.
     ignore: [
-      /^\/\.git($|\/)/,
+      // Nothing in the root that starts with a dot: .git, .env, and .claude, whose
+      // worktrees had grown the installed app to 2.7 GB.
+      /^\/\.[^/]+($|\/)/,
       /^\/src($|\/)/,
       /^\/assets($|\/)/,
       /^\/scripts($|\/)/,
