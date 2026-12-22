@@ -192,9 +192,9 @@ describe("streak", () => {
 });
 
 describe("nudge & pendingOn", () => {
-  it("daily: warns after a miss, never twice", () => {
+  it("daily: says today is done, and nothing about a missed yesterday", () => {
     const h = habit(7, "2026-09-28", { "2026-09-29": "done" });
-    expect(nudge(h, "2026-10-01")?.tone).toBe("warn"); // 30th missed
+    expect(nudge(h, "2026-10-01")).toBeNull(); // 30th missed
     expect(nudge(withMark(h, "2026-10-01", "done"), "2026-10-01")?.text).toBe("Done today");
     expect(nudge(h, "2026-09-30")).toBeNull(); // yesterday was done
   });
@@ -228,7 +228,6 @@ describe("answered vs unlogged", () => {
   it("an explicit miss still counts toward never-miss-twice", () => {
     const h = habit(7, "2026-09-28", { ...run("2026-09-28", 2), "2026-09-30": "missed", "2026-10-01": "missed" });
     expect(streak(h, "2026-10-01").count).toBe(0);
-    expect(nudge(h, "2026-10-01")?.tone).toBe("warn");
   });
 
   it("a 'not today' answered today leaves no day left for the week", () => {

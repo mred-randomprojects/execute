@@ -85,6 +85,7 @@ export function formatLong(iso: ISODate): string {
 }
 
 /** Short weekday names indexed by ISO weekday: [_, Mon…Sun]. */
+export const MONTH_SHORT = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const WEEKDAY_SHORT = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** "Jul 4" from an ISO date (month abbrev + day). */

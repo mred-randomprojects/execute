@@ -2,7 +2,7 @@
 
 A habit is not a task. You finish a task once. A habit never finishes: you
 keep it, one day at a time, and only the pattern counts. That is why habits
-have their own array (`AppState.habits`), their own view (key `6`) and their
+have their own array (`AppState.habits`), their own view (key `2`) and their
 own keys. None of it reaches `tasks`, so a habit can't trip the Reckoning,
 change the day's counts or turn up as a leftover. A missed habit tells you
 something. It is not a debt the app makes you settle.
@@ -15,7 +15,7 @@ trackers behind each choice, and the ideas still to build, roughly in order.
 - **Habit** = name · optional **cue** ("after my morning coffee") ·
   **target in days a week** (1–7; 7 = daily) · a map of marked days
   (`done` / `skip`) · `archivedAt`.
-- **Habits view** (`6`). One row per habit: a check box for today, a
+- **Habits view** (`2`). One row per habit: a check box for today, a
   two-week strip (one week on a narrow window), this week's `done/target`,
   **strength** and **streak**. Under the name: the cue, the cadence and a
   single line of coaching about today.
@@ -85,7 +85,8 @@ Habits sums it up as *never miss twice*.
 → **Strength** is an exponential moving average, after Loop Habit Tracker: a
 miss costs a few points, a month of misses costs most of them. The **streak**
 for a daily habit survives one missed day and only breaks on the second in a
-row. The row says so: "Missed yesterday — don't miss twice".
+row. (The row used to say "Missed yesterday — don't miss twice"; removed 2026-12-22:
+nobody is looking at the row at the moment that could help.)
 
 **2. Daily targets break on normal life.** "Every day" fails on the first
 trip. Loop, Streaks and Strides all support "N times per period".

@@ -21,7 +21,7 @@ import {
   weekProgress,
   nextMark,
 } from "../store/habits";
-import { WEEKDAY_SHORT, addDays, formatLong, isoWeekday } from "../store/dates";
+import { MONTH_SHORT, WEEKDAY_SHORT, addDays, formatLong, isoWeekday } from "../store/dates";
 import { NO_SPELLCHECK } from "../ui/noSpellcheck";
 import { KpiValueInput } from "../components/KpiValueInput";
 import { HabitTrendPanel } from "../components/HabitTrendChart";
@@ -91,16 +91,32 @@ function Lead({ children }: { children: ReactNode }) {
   );
 }
 
-/** The day strip: one slot per day, a gap before each Monday. Rows and heads alike. */
+function isMonthStart(d: ISODate): boolean {
+  return d.endsWith("-01");
+}
+
+/** Over a day's column: the month where it starts (and at the strip's edge), the date on Mondays. */
+function dateMark(d: ISODate, first: boolean): string {
+  if (first || isMonthStart(d)) return MONTH_SHORT[Number(d.slice(5, 7))];
+  return isoWeekday(d) === 1 ? String(Number(d.slice(8, 10))) : "";
+}
+
+/**
+ * The day strip: a gap before each Monday, a line before each 1st
+ * (drawn past the slot; the row clips it to its own height). Rows and heads alike.
+ */
 function DayStrip({ days, children }: { days: ISODate[]; children: (d: ISODate) => ReactNode }) {
   return (
     <div className="flex shrink-0 items-center" style={{ gap: DAY_GAP }}>
       {days.map((d, i) => (
         <span
           key={d}
-          className="flex justify-center"
+          className="relative flex justify-center"
           style={{ width: DAY_SLOT, marginLeft: i > 0 && isoWeekday(d) === 1 ? WEEK_GAP : 0 }}
         >
+          {i > 0 && isMonthStart(d) && (
+            <span aria-hidden="true" className="pointer-events-none absolute -inset-y-24 -left-[2px] w-px bg-line-strong" />
+          )}
           {children(d)}
         </span>
       ))}
@@ -113,7 +129,7 @@ function Trail({ children }: { children: ReactNode }) {
   return <div className="flex w-[132px] shrink-0 items-center justify-end gap-3 lg:w-[184px]">{children}</div>;
 }
 
-/** A column head: the strip's weekday letters over the same slots the rows use. */
+/** A column head: months, Mondays' dates and weekday letters over the rows' own slots. Stays put while the rows scroll. */
 function ColumnHead({
   days,
   today,
@@ -128,14 +144,17 @@ function ColumnHead({
   className?: string;
 }) {
   return (
-    <div className={`mb-1 flex items-center gap-3 px-3 text-[10px] text-ink-faint ${className}`}>
+    <div className={`sticky top-0 z-10 mb-1 flex shrink-0 items-end gap-3 overflow-hidden bg-bg px-3 pb-1 text-[10px] text-ink-faint ${className}`}>
       <Lead>{null}</Lead>
       <span className="min-w-0 flex-1">{label}</span>
       <div className="mono" aria-hidden="true">
         <DayStrip days={days}>
           {(d) => (
-            <span className={d === today ? "text-accent" : ""} title={formatLong(d)}>
-              {WEEKDAY_SHORT[isoWeekday(d)][0]}
+            <span className="flex flex-col items-center gap-1 leading-none" title={formatLong(d)}>
+              <span className={`h-[10px] whitespace-nowrap ${d === days[0] || isMonthStart(d) ? "font-semibold text-ink" : ""}`}>
+                {dateMark(d, d === days[0])}
+              </span>
+              <span className={d === today ? "text-accent" : ""}>{WEEKDAY_SHORT[isoWeekday(d)][0]}</span>
             </span>
           )}
         </DayStrip>
@@ -164,7 +183,7 @@ function RowFrame({
       ref={rowRef}
       onClick={onSelect}
       className={[
-        "relative flex flex-col rounded px-3 py-2.5 select-none",
+        "relative flex shrink-0 scroll-mt-10 flex-col overflow-hidden rounded px-3 py-2.5 select-none",
         focused ? "bg-surface-2" : "cursor-default hover:bg-surface-2/60",
         archived ? "opacity-60" : "",
       ].join(" ")}
@@ -258,9 +277,13 @@ function dayWord(d: ISODate, today: ISODate): string {
   return formatLong(d);
 }
 
+/** Earlier notes shown before asking for the rest. */
+const NOTES_SHOWN = 3;
+
 /**
- * The picked day's note (or the way to write one) and every earlier note,
- * newest first — the diary of the habit, read back.
+ * The picked day's note (or the way to write one) and the last few others,
+ * newest first; the whole diary of the habit is one click away. Keyed by
+ * habit, so each one starts folded.
  */
 function DayNotes({
   habit,
@@ -278,7 +301,10 @@ function DayNotes({
   onCommit: (value: string) => void;
 }) {
   const note = noteOn(habit, day);
+  const [showAll, setShowAll] = useState(false);
   const others = notedDays(habit).filter((d) => d !== day);
+  const shown = showAll ? others : others.slice(0, NOTES_SHOWN);
+  const hidden = others.length - NOTES_SHOWN;
   return (
     <div className="flex flex-col gap-3 text-[12px]">
       <div className="flex min-w-0 flex-col gap-0.5">
@@ -311,13 +337,25 @@ function DayNotes({
       </div>
       {others.length > 0 && (
         <ul className="flex flex-col gap-2" aria-label="Earlier notes">
-          {others.map((d) => (
+          {shown.map((d) => (
             <li key={d} className="flex min-w-0 flex-col gap-0.5">
               <span className="text-ink-faint">{dayWord(d, today)}</span>
               <span className="min-w-0 whitespace-pre-wrap break-words text-ink-soft">{habit.notes[d]}</span>
             </li>
           ))}
         </ul>
+      )}
+      {hidden > 0 && (
+        <button
+          tabIndex={-1}
+          onClick={(e) => {
+            e.currentTarget.blur();
+            setShowAll(!showAll);
+          }}
+          className="self-start text-ink-faint hover:text-ink-soft"
+        >
+          {showAll ? "Show fewer" : `${hidden} older ${hidden === 1 ? "note" : "notes"}`}
+        </button>
       )}
     </div>
   );
@@ -368,6 +406,7 @@ function HabitAside({
             </div>
           )}
           <DayNotes
+            key={habit.id}
             habit={habit}
             today={today}
             day={day}
@@ -466,6 +505,10 @@ function HabitRow({
   const week = weekProgress(habit, today);
   const tip = archived ? null : nudge(habit, today);
   const run = streak(habit, today);
+  // Daily is the norm and goes without saying.
+  const cadence = [habit.perWeek < 7 ? cadenceLabel(habit.perWeek) : "", archived ? "archived" : ""]
+    .filter((s) => s !== "")
+    .join(" · ");
 
   const rowRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -533,14 +576,13 @@ function HabitRow({
                   <span className="italic" onDoubleClick={() => onEdit("cue")}>
                     {habit.cue}
                   </span>
-                  {" · "}
+                  {(cadence !== "" || tip != null) && " · "}
                 </>
               )}
-              <span className="whitespace-nowrap">{cadenceLabel(habit.perWeek)}</span>
-              {archived && " · archived"}
+              <span className="whitespace-nowrap">{cadence}</span>
               {tip != null && (
                 <>
-                  {" · "}
+                  {cadence !== "" && " · "}
                   <span className={tip.tone === "good" ? "text-good" : tip.tone === "warn" ? "text-mid" : ""}>{tip.text}</span>
                 </>
               )}
@@ -741,8 +783,7 @@ function KpiRow({
                   </>
                 )}
                 <span className="mono whitespace-nowrap">{rangeLabel(measure)}</span>
-                {" · "}
-                <span className="whitespace-nowrap">{everyLabel(measure.every)}</span>
+                {measure.every !== "day" && <span className="whitespace-nowrap"> · {everyLabel(measure.every)}</span>}
                 {archived && " · archived"}
                 {!archived && measure.every !== "day" && (
                   <span className={periodDone ? "text-good" : ""}>
@@ -916,7 +957,7 @@ export function HabitsView({
               ? "Something small enough to do on your worst day — two minutes is plenty. Grow it once showing up is automatic."
               : active.length > PLENTY
                 ? `${active.length} at once is a lot. Habits draw on the same attention — the ones that stick usually arrive one at a time.`
-                : "Showing up beats intensity. Miss a day and nothing resets — just don’t miss twice."}
+                : "Showing up beats intensity. Miss a day and nothing resets."}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">

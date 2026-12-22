@@ -446,12 +446,8 @@ export function nudge(h: Habit, today: ISODate): Nudge | null {
   if (isDaily(h)) {
     if (mark === "done") return { text: "Done today", tone: "good" };
     if (mark === "skip") return { text: "Rest day", tone: "neutral" };
-    const yesterday = addDays(today, -1);
-    const before = markOn(h, yesterday);
-    if (yesterday >= habitStart(h) && before !== "done" && before !== "skip") {
-      if (mark === "missed") return { text: "Two in a row — tomorrow, just the smallest version", tone: "warn" };
-      return { text: "Missed yesterday — don’t miss twice", tone: "warn" };
-    }
+    // Nothing about yesterday's miss: by the time it is read, it helps nobody
+    // (owner's call, 2026-12-22).
     return null;
   }
   const p = weekProgress(h, today);
