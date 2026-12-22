@@ -154,7 +154,7 @@ describe("habits on the phone", () => {
     const onHabit = vi.fn();
     const today = todayISO(null);
     renderApp({ ...emptyState(), habits: [habit("Stretch", 5)] }, { onHabit });
-    fireEvent.click(screen.getByText("Habits")); // folded by default
+    fireEvent.click(screen.getByText("Habits"));
 
     fireEvent.click(screen.getByRole("button", { pressed: false, name: /Stretch/ }));
     expect(onHabit).toHaveBeenLastCalledWith("Stretch", today, "done");
@@ -170,6 +170,7 @@ describe("habits on the phone", () => {
     const onHabits = vi.fn();
     const today = todayISO(null);
     renderApp({ ...emptyState(), habits: [habit("Stretch", 5), habit("Read", 5)] }, { onHabits });
+    fireEvent.click(screen.getByText("Habits"));
     fireEvent.click(screen.getByRole("button", { name: "Didn’t track" }));
     const yesterday = addDays(today, -1);
     expect(onHabits).toHaveBeenCalledTimes(1);
@@ -205,14 +206,38 @@ describe("habits on the phone", () => {
     expect(screen.getByText("Carrots")).toBeTruthy();
   });
 
-  it("answered habits step out of today's list until asked for", () => {
+  it("an answered habit stays in the list, and a second tap takes it back", () => {
+    const onHabit = vi.fn();
     const today = todayISO(null);
     const done = { ...habit("Stretch", 5), checks: { [today]: "done" as const } };
-    renderApp({ ...emptyState(), habits: [done, habit("Read", 5)] });
+    renderApp({ ...emptyState(), habits: [done, habit("Read", 5)] }, { onHabit });
+    expect(screen.getByLabelText("1 left today")).toBeTruthy();
     fireEvent.click(screen.getByText("Habits"));
+    fireEvent.click(screen.getByRole("button", { pressed: true, name: /Stretch/ }));
+    expect(onHabit).toHaveBeenLastCalledWith("Stretch", today, null);
+  });
+
+  it("a weekly habit that met its target can still be marked", () => {
+    const onHabit = vi.fn();
+    const today = todayISO(null);
+    // Target 0 days: met whatever weekday the test runs on.
+    renderApp({ ...emptyState(), habits: [{ ...habit("Run", 30), perWeek: 0 }] }, { onHabit });
+    fireEvent.click(screen.getByText("Habits"));
+    expect(screen.getByText("Week’s target met")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { pressed: false, name: /Run/ }));
+    expect(onHabit).toHaveBeenLastCalledWith("Run", today, "done");
+  });
+
+  it("habits and tasks are separate sections of the bottom bar", () => {
+    const task = { ...makeTask("water the plants"), plannedFor: todayISO(null) };
+    renderApp({ ...emptyState(), tasks: [task], habits: [habit("Stretch", 5)] });
     expect(screen.queryByText("Stretch")).toBeNull();
-    fireEvent.click(screen.getByText(/1 answered today/));
+    fireEvent.click(screen.getByText("Habits"));
     expect(screen.getByText("Stretch")).toBeTruthy();
+    expect(screen.queryByText("water the plants")).toBeNull();
+    expect(screen.queryByPlaceholderText(/Capture|Add a task/)).toBeNull();
+    fireEvent.click(screen.getByText("Later"));
+    expect(screen.getByPlaceholderText("Capture a task…")).toBeTruthy();
   });
 
   it("a habit born today isn't asked about yesterday", () => {

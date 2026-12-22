@@ -2,6 +2,8 @@ import { projectPaint } from "../types";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AppState, HabitId, HabitMark, ISODate, ProjectId, TaskId } from "../types";
 import { PhoneHabits } from "./PhoneHabits";
+import { PhoneNav, type PhoneSection } from "./PhoneNav";
+import { leftToLog } from "../store/habits";
 import { findById } from "../store/tasks";
 import { workingOn } from "../store/work";
 import { TaskSheet, type TaskPatch } from "./TaskSheet";
@@ -12,18 +14,16 @@ import {
   todayProgress,
   viewTasks,
   type Period,
-  type ViewKind,
 } from "../selectors";
 import { EditorProvider, type Editor } from "../ui/editor";
 import { TaskRow } from "../components/TaskRow";
 
-// The three windows the viewer exposes. (Projects / Recurring / Trash are
-// desktop-only management surfaces; the read-only mirror stays task-focused.)
-const TABS: { key: ViewKind; label: string }[] = [
-  { key: "today", label: "Today" },
-  { key: "backlog", label: "Later" },
-  { key: "all", label: "All" },
-];
+const SECTION_TITLES: Record<PhoneSection, string> = {
+  today: "Today",
+  habits: "Habits",
+  backlog: "Later",
+  all: "All tasks",
+};
 
 /** Project header — the OutlineView divider, stripped of every edit affordance. */
 function ReadOnlyDivider({
@@ -122,7 +122,14 @@ export function ReadOnlyApp({
 }) {
   const captureRef = useRef<HTMLInputElement>(null);
   const today = todayISO(state.devDateOverride);
-  const [view, setView] = useState<ViewKind>("today");
+  const [section, setSection] = useState<PhoneSection>("today");
+  // The task list behind the section. Habits has none; Today's stands in.
+  const view = section === "habits" ? "today" : section;
+  const goTo = (next: PhoneSection) => {
+    setSection(next);
+    // A section opens at its top, not at the last one's scroll position.
+    document.documentElement.scrollTop = 0;
+  };
   const period: Period = "today";
 
   // Local-only UI state — navigation, not mutation. Persisting none of it.
@@ -313,26 +320,10 @@ export function ReadOnlyApp({
         </div>
       )}
 
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-32 pt-4 sm:px-10 sm:pt-8">
-        {/* The view switch is the heading: no separate title above it. */}
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <nav aria-label="View" className="flex rounded-md bg-surface-2 p-0.5">
-            {TABS.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setView(t.key)}
-                aria-current={t.key === view ? "page" : undefined}
-                className={[
-                  "rounded-none px-3.5 py-1.5 text-[14px] font-medium transition-colors",
-                  t.key === view ? "bg-surface text-ink shadow-sm" : "text-ink-faint",
-                ].join(" ")}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
-          {view === "today" && (
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-44 pt-4 sm:px-10 sm:pt-8">
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <h1 className="text-[20px] font-medium">{SECTION_TITLES[section]}</h1>
+          {section === "today" && (
             <p className="shrink-0 text-[13px] text-ink-soft">
               {progress.total > 0 && progress.remaining === 0 ? (
                 <span className="text-good">All done</span>
@@ -346,8 +337,9 @@ export function ReadOnlyApp({
           )}
         </div>
 
-        {view === "today" && <PhoneHabits habits={state.habits} today={today} onMark={onHabit} onMarkMany={onHabits} onNote={onHabitNote} />}
-
+        {section === "habits" ? (
+          <PhoneHabits habits={state.habits} today={today} onMark={onHabit} onMarkMany={onHabits} onNote={onHabitNote} />
+        ) : (
         <EditorProvider value={editor}>
           <div className="-mx-2 flex-1">
             {groups.length === 0 ? (
@@ -375,24 +367,8 @@ export function ReadOnlyApp({
             )}
           </div>
         </EditorProvider>
+        )}
       </div>
-      {undo != null && (
-        <div className="fixed inset-x-0 bottom-[84px] z-20 flex justify-center px-3">
-          <div className="flex items-center gap-4 border border-line-strong bg-surface-2 px-4 py-2 text-[14px] text-ink shadow-lg">
-            <span>{undo.text}</span>
-            <button
-              type="button"
-              onClick={() => {
-                undo.run();
-                setUndo(null);
-              }}
-              className="font-medium text-accent"
-            >
-              Undo
-            </button>
-          </div>
-        </div>
-      )}
       {decideId != null &&
         (() => {
           const t = findById(state.tasks, decideId);
@@ -462,17 +438,38 @@ export function ReadOnlyApp({
             </div>
           );
         })()}
-      {/* Capture stays at the bottom, under the thumb, however far you scroll. */}
+      {/* Capture and the sections stay at the bottom, under the thumb, however
+          far you scroll. Habits has nothing to capture, so only the bar. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur">
-        <div className="mx-auto w-full max-w-3xl px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-10">
-          <CaptureBar
-            large
-            inputRef={captureRef}
-            placeholder={view === "today" ? "Add a task for today…" : "Capture a task…"}
-            onAdd={(raw) => onAdd(raw, view === "today")}
-            onArrowDown={() => {}}
-          />
-        </div>
+        {undo != null && (
+          <div className="absolute inset-x-0 bottom-full mb-3 flex justify-center px-3">
+            <div className="flex items-center gap-4 border border-line-strong bg-surface-2 px-4 py-2 text-[14px] text-ink shadow-lg">
+              <span>{undo.text}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  undo.run();
+                  setUndo(null);
+                }}
+                className="font-medium text-accent"
+              >
+                Undo
+              </button>
+            </div>
+          </div>
+        )}
+        {section !== "habits" && (
+          <div className="mx-auto w-full max-w-3xl px-3 py-2 sm:px-10">
+            <CaptureBar
+              large
+              inputRef={captureRef}
+              placeholder={section === "today" ? "Add a task for today…" : "Capture a task…"}
+              onAdd={(raw) => onAdd(raw, section === "today")}
+              onArrowDown={() => {}}
+            />
+          </div>
+        )}
+        <PhoneNav section={section} onSection={goTo} habitsLeft={leftToLog(state.habits, today)} />
       </div>
       {sheetTask != null && (
         <TaskSheet

@@ -137,8 +137,12 @@ list and the badge. Delete takes two steps and can still be undone with ⌘z.
 
 ## On the phone (v1.2, schema v20)
 
-The web companion loads the `habits` collection. On Today it shows the
-day's habits as a vertical checklist (a row each, ✎ at the right). Yesterday's
+The web companion loads the `habits` collection. Habits is its
+own section in the bottom bar (since 2026-12-22; before, a folded line on
+Today), with a count of what's still unanswered on its tab. It shows the day's
+habits as a vertical checklist (a row each, ✎ at the right); answered ones stay
+in place so a wrong tap can be taken back, and weekly habits that already met
+their target sit below, still markable. Yesterday's
 unlogged habits fold into one line, "Yesterday: N habits not logged", with
 **Didn't track** (marks them all "not today" in one write; that scores exactly
 like unlogged, so it only clears the question) and **Review** (the per-habit

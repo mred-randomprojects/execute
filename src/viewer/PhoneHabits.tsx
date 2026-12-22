@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
 import type { Habit, HabitId, HabitMark, ISODate } from "../types";
-import { habitsToLog, markOn, noteOn, pendingOn } from "../store/habits";
+import { habitStart, habitsToLog, markOn, noteOn, pendingOn } from "../store/habits";
 import { NO_SPELLCHECK } from "../ui/noSpellcheck";
 import { addDays } from "../store/dates";
 
 // Habits on the phone: the moment you do one is rarely the moment you're at
-// the desk, so this is where logging costs the least. Today's habits as a
+// the desk, so this is where logging costs the least. Its own section, with today's habits as a
 // checklist, and yesterday's unlogged ones folded into one line with a single
 // "didn't track" for all of them. ✎ beside a habit writes today's note ("Steamed broccoli!"), the same per-day
 // note the desktop's Habits view takes with `c`.
@@ -29,20 +29,81 @@ export function PhoneHabits({
   // Yesterday's leftovers fold into one line: after days away the list was
   // every habit, each needing its own tap before the tasks.
   const [reviewYesterday, setReviewYesterday] = useState(false);
-  // Folded by default: one line with the count, so Today opens on the tasks.
-  const [open, setOpen] = useState(false);
-  // Answered habits step out of the list (twelve rows filled a phone's first
-  // screen); "N done" brings them back.
-  const [showAnswered, setShowAnswered] = useState(false);
   // KPIs want a number, and the phone can't log one yet — yes/no habits only.
   const yesNo = habits.filter((h) => h.measure == null);
   const todayList = habitsToLog(yesNo, today);
   const yesterday = addDays(today, -1);
   const unloggedYesterday = yesNo.filter((h) => pendingOn(h, yesterday));
-  if (todayList.length === 0 && unloggedYesterday.length === 0) return null;
+  // Weekly habits that already met their target aren't due, but doing one again
+  // still counts, so they stay reachable under the ones that are.
+  const metThisWeek = yesNo.filter((h) => h.archivedAt == null && habitStart(h) <= today && !todayList.includes(h));
+  if (todayList.length === 0 && metThisWeek.length === 0 && unloggedYesterday.length === 0) {
+    return <p className="py-10 text-center text-[14px] text-ink-faint">No habits yet. Add them on the Mac.</p>;
+  }
   const doneToday = todayList.filter((h) => markOn(h, today) === "done").length;
-  const answered = todayList.filter((h) => markOn(h, today) != null);
-  const listed = showAnswered ? todayList : todayList.filter((h) => markOn(h, today) == null || h.id === noting);
+  // Answered rows stay where they are: a wrong tap is undone by tapping again.
+  const row = (h: Habit) => {
+      const mark = markOn(h, today);
+      const done = mark === "done";
+      const name = h.name || "Untitled habit";
+      const note = noteOn(h, today);
+      return (
+        <li key={h.id} className="flex flex-wrap items-stretch">
+          <button
+            type="button"
+            aria-pressed={done}
+            onClick={() => onMark(h.id, today, done ? null : "done")}
+            className="flex min-w-0 flex-1 items-center gap-3 px-1 py-2.5 text-left"
+          >
+            <span
+              aria-hidden="true"
+              className={[
+                "grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border text-[12px]",
+                done
+                  ? "border-accent bg-accent text-bg"
+                  : mark != null
+                    ? "border-line text-ink-faint"
+                    : "border-line-strong text-transparent",
+              ].join(" ")}
+            >
+              {done ? "✓" : mark === "skip" ? "–" : mark === "missed" ? "×" : "✓"}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span
+                className={[
+                  "block text-[15px] leading-[21px] [overflow-wrap:anywhere]",
+                  done || mark != null ? "text-ink-faint" : "text-ink",
+                ].join(" ")}
+              >
+                {name}
+              </span>
+              {note !== "" && noting !== h.id && (
+                <span className="block text-[13px] text-ink-soft [overflow-wrap:anywhere]">{note}</span>
+              )}
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label={`${name}: ${note === "" ? "add a note for today" : "edit today’s note"}`}
+            onClick={() => setNoting(noting === h.id ? null : h.id)}
+            className={`w-11 shrink-0 text-[15px] ${note !== "" ? "text-accent" : "text-ink-faint"}`}
+          >
+            ✎
+          </button>
+          {noting === h.id && (
+            <NoteField
+              name={name}
+              initial={note}
+              onDone={(text) => {
+                if (text != null && text.trim() !== note) onNote(h.id, today, text);
+                setNoting(null);
+              }}
+            />
+          )}
+        </li>
+      );
+    
+  };
 
   return (
     <section aria-label="Habits" className="mb-5">
@@ -106,104 +167,27 @@ export function PhoneHabits({
 
       {todayList.length > 0 && (
         <>
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            aria-expanded={open}
-            className="mb-1 flex w-full items-center gap-2 px-1 py-1 text-left"
-          >
-            <span className="eyebrow">Habits</span>
-            <span className="h-px flex-1 bg-line" />
-            <span className="mono text-[11px] text-ink-faint">
-              {doneToday}/{todayList.length} {open ? "▾" : "▸"}
-            </span>
-          </button>
-          {open && (
-            <ul className="flex flex-col divide-y divide-line">
-              {listed.map((h) => {
-                const mark = markOn(h, today);
-                const done = mark === "done";
-                const name = h.name || "Untitled habit";
-                const note = noteOn(h, today);
-                return (
-                  <li key={h.id} className="flex items-stretch">
-                    <button
-                      type="button"
-                      aria-pressed={done}
-                      onClick={() => onMark(h.id, today, done ? null : "done")}
-                      className="flex min-w-0 flex-1 items-center gap-3 px-1 py-2.5 text-left"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={[
-                          "grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border text-[12px]",
-                          done
-                            ? "border-accent bg-accent text-bg"
-                            : mark != null
-                              ? "border-line text-ink-faint"
-                              : "border-line-strong text-transparent",
-                        ].join(" ")}
-                      >
-                        {done ? "✓" : mark === "skip" ? "–" : mark === "missed" ? "×" : "✓"}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={[
-                            "block text-[15px] leading-[21px] [overflow-wrap:anywhere]",
-                            done || mark != null ? "text-ink-faint" : "text-ink",
-                          ].join(" ")}
-                        >
-                          {name}
-                        </span>
-                        {note !== "" && noting !== h.id && (
-                          <span className="block text-[13px] text-ink-soft [overflow-wrap:anywhere]">{note}</span>
-                        )}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`${name}: ${note === "" ? "add a note for today" : "edit today’s note"}`}
-                      onClick={() => setNoting(noting === h.id ? null : h.id)}
-                      className={`w-11 shrink-0 text-[15px] ${note !== "" ? "text-accent" : "text-ink-faint"}`}
-                    >
-                      ✎
-                    </button>
-                  </li>
-                );
-              })}
-              {answered.length > 0 && (
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setShowAnswered((v) => !v)}
-                    className="w-full px-1 py-2 text-left text-[13px] text-ink-faint"
-                  >
-                    {showAnswered ? "Hide answered" : `✓ ${answered.length} answered today — show`}
-                  </button>
-                </li>
-              )}
-            </ul>
-          )}
+          <Heading title="Today" count={`${doneToday}/${todayList.length}`} />
+          <ul className="flex flex-col divide-y divide-line">{todayList.map(row)}</ul>
         </>
       )}
-
-      {noting != null &&
-        (() => {
-          const h = todayList.find((x) => x.id === noting);
-          if (h == null) return null;
-          return (
-            <NoteField
-              key={h.id}
-              name={h.name || "Untitled habit"}
-              initial={noteOn(h, today)}
-              onDone={(text) => {
-                if (text != null && text.trim() !== noteOn(h, today)) onNote(h.id, today, text);
-                setNoting(null);
-              }}
-            />
-          );
-        })()}
+      {metThisWeek.length > 0 && (
+        <div className="mt-5">
+          <Heading title="Week’s target met" />
+          <ul className="flex flex-col divide-y divide-line">{metThisWeek.map(row)}</ul>
+        </div>
+      )}
     </section>
+  );
+}
+
+function Heading({ title, count }: { title: string; count?: string }) {
+  return (
+    <div className="mb-1 flex items-center gap-2 px-1 py-1">
+      <span className="eyebrow">{title}</span>
+      <span className="h-px flex-1 bg-line" />
+      {count != null && <span className="mono text-[11px] text-ink-faint">{count}</span>}
+    </div>
   );
 }
 
@@ -227,8 +211,8 @@ function NoteField({
     onDone(value);
   };
   return (
-    <label className="mt-2 flex items-center gap-2 text-[13px]">
-      <span className="max-w-[40%] shrink-0 truncate text-ink-faint">{name}</span>
+    <label className="w-full px-1 pb-3">
+      <span className="sr-only">Note on {name}</span>
       <input
         autoFocus
         {...NO_SPELLCHECK}
@@ -245,7 +229,7 @@ function NoteField({
             finish(null);
           }
         }}
-        className="min-w-0 flex-1 rounded-sm border border-line-strong bg-surface px-2.5 py-1.5 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-accent"
+        className="w-full scroll-mb-28 border border-line-strong bg-surface px-2.5 py-1.5 text-[16px] text-ink outline-none placeholder:text-ink-faint focus:border-accent"
       />
     </label>
   );

@@ -15,7 +15,7 @@ User manual: `README.md`. Recent work: `tail -n 20 bitacora.md`.
 | Desktop store and views | `src/store/store.ts`, `src/App.tsx`, `src/views/` | `docs/architecture.md` |
 | Sync v2 (desktop engine, per-item docs) | `src/sync/v2/engine.ts`, `src/sync/docs.ts`, `src/sync/merge.ts` | `docs/architecture.md` |
 | Phone viewer: load, pending taps, offline paint | `src/sync/v2/viewer.ts`, `src/viewer/ViewerRoot.tsx` | `docs/architecture.md` (Sync) |
-| Phone UI | `src/viewer/ReadOnlyApp.tsx`, `PhoneHabits.tsx`, `TaskSheet.tsx`; rows are the shared `src/components/TaskRow.tsx` with `ed.touch` | — |
+| Phone UI | `src/viewer/ReadOnlyApp.tsx` (sections, capture), `PhoneNav.tsx` (bottom bar: Today, Habits, Later, All), `PhoneHabits.tsx`, `TaskSheet.tsx`; rows are the shared `src/components/TaskRow.tsx` with `ed.touch` | — |
 | Habits and KPIs | `src/store/habits.ts`, `src/views/HabitsView.tsx` | `docs/habits.md` |
 | Scheduling, dates, recurrence | `src/store/dates.ts`, `when.ts`, `recurrence.ts` | `docs/scheduling.md` |
 | Agent socket / task queue scripts | `electron/agent.cjs`, `scripts/agent*.mjs` | — |

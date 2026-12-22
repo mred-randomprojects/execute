@@ -496,6 +496,11 @@ export function habitsToLog(habits: Habit[], date: ISODate): Habit[] {
   return [...due.filter((h) => h.measure == null), ...due.filter((h) => h.measure != null)];
 }
 
+/** Yes/no habits still unanswered on `date`: the count on the phone's Habits tab. */
+export function leftToLog(habits: Habit[], date: ISODate): number {
+  return habits.filter((h) => h.measure == null && pendingOn(h, date)).length;
+}
+
 /** The last `n` days ending today, oldest first — the row's check-in strip. */
 export function recentDays(today: ISODate, n: number): ISODate[] {
   const out: ISODate[] = [];
