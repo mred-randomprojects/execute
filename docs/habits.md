@@ -219,11 +219,9 @@ a plain string on the habit (`""` = none). Asked for in November 2026 to keep a
   one means moving its habits. It's one of the habit's own fields, so it syncs
   and merges newest-`updatedAt`-wins like the name or the cue, and undo
   restores it. v26 makes older clients stop at outdated instead of dropping it.
-- **The agent socket** can now set habits up (create, rename, cue, category,
-  target) but still can't check in, archive or delete them.
-
-## Known limits
-
+- **Claude** (the agent socket, `cli/`) can log the day's entry (mark, value,
+  note) and set habits up (create, rename, cue, category, target), but can't
+  archive or delete them.
 - An archived habit that comes back counts the archived days as misses.
   The fix is real pause ranges (roadmap).
 - Backfill reaches two weeks back. Older days can't be marked from the app

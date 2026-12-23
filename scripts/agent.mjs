@@ -6,10 +6,8 @@
 //   node scripts/agent.mjs '[{"type":"setText","id":"…","text":"…"}]'
 //   echo '[…]' | node scripts/agent.mjs
 //
-// Besides the app's commands it takes newTask, a whole task in one go:
-//   {"type":"newTask","text":"…","notes":"…","plannedFor":"2026-12-28","project":"Life","minutes":30}
-// (project by name, Inbox by default; or parentId for a subtask).
-import crypto from "node:crypto";
+// Raw commands (src/core/commands.ts), for what Claude's connector (cli/,
+// scripts/mcp.sh) doesn't say; everyday requests go through the connector.
 import net from "node:net";
 import { backUp, prepare, readState, SOCKET } from "./agent-store.mjs";
 
@@ -25,15 +23,14 @@ async function readInput() {
   return s;
 }
 
-const freshId = () => crypto.randomBytes(15).toString("base64url");
 let commands;
 try {
   const request = JSON.parse(await readInput());
-  let ready = prepare(readState(), request, freshId);
+  let ready = prepare(readState(), request);
   if (ready.missing.length > 0) {
     // Something typed in the app a moment ago may not be on disk yet.
     await new Promise((resolve) => setTimeout(resolve, 1500));
-    ready = prepare(readState(), request, freshId);
+    ready = prepare(readState(), request);
   }
   if (ready.missing.length > 0) throw new Error(`Not found: ${ready.missing.join("; ")}.`);
   commands = ready.commands;

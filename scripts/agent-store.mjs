@@ -1,5 +1,5 @@
-// What the agent scripts share: reading the desktop's store file, finding
-// tasks by text, and turning a request into the app's own commands.
+// What the agent scripts share: reading the desktop's store file and checking
+// commands before they are sent.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,7 +16,6 @@ export function readState() {
 }
 
 export const isLive = (t) => !t.completed && !t.wontDo;
-export const plain = (text) => (text ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export const oneLine = (text) => (text ?? "").replace(/\s+/g, " ").trim();
 
 /** Every task, with its parents' texts and the date it takes from them. */
@@ -29,22 +28,6 @@ export function* walk(tasks, trail = [], inherited = null, parentsLive = true) {
   }
 }
 
-/** Tasks holding every word of the query (text first, then parents and notes), accents and case aside. */
-export function findTasks(state, query, { all = false } = {}) {
-  const words = plain(query).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
-  return [...walk(state.tasks)]
-    .filter((row) => all || row.live)
-    .flatMap((row) => {
-      if (row.t.id === query.trim()) return [{ ...row, score: 3 }];
-      const text = plain(row.t.text);
-      const rest = `${text} ${plain(row.trail.join(" "))} ${plain(row.t.notes)}`;
-      if (words.every((w) => text.includes(w))) return [{ ...row, score: 2 }];
-      return words.every((w) => rest.includes(w)) ? [{ ...row, score: 1 }] : [];
-    })
-    .sort((a, b) => Number(b.live) - Number(a.live) || b.score - a.score || (b.t.updatedAt ?? 0) - (a.t.updatedAt ?? 0));
-}
-
 // ─── Requests ────────────────────────────────────────────────────────
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -54,41 +37,14 @@ function checkDate(value, where) {
   if (!ok) throw new Error(`${where}: ${JSON.stringify(value)} is not a date (YYYY-MM-DD).`);
 }
 
-function projectId(state, name) {
-  const wanted = plain(name ?? "Inbox");
-  const hits = state.projects.filter((p) => p.id === name || plain(p.name) === wanted);
-  if (hits.length === 1) return hits[0].id;
-  throw new Error(`Project "${name}"? There are: ${state.projects.map((p) => p.name).join(", ")}.`);
-}
-
-const NEW_TASK = ["type", "id", "text", "notes", "plannedFor", "project", "parentId", "minutes"];
-
-/** {"type":"newTask","text","notes","plannedFor","project":"Life","parentId","minutes"} as the app's commands. */
-function newTask(state, item, freshId) {
-  const unknown = Object.keys(item).filter((key) => !NEW_TASK.includes(key));
-  if (unknown.length > 0) throw new Error(`newTask doesn't know ${unknown.join(", ")}. It takes: ${NEW_TASK.slice(1).join(", ")}.`);
-  if (typeof item.text !== "string" || item.text.trim() === "") throw new Error("newTask needs a text.");
-  if (item.parentId != null && item.project != null) throw new Error("newTask takes parentId or project, not both.");
-  const id = item.id ?? freshId();
-  const common = { id, text: item.text.trim(), plannedFor: item.plannedFor ?? null };
-  return [
-    item.parentId != null
-      ? { type: "addChild", parentId: item.parentId, ...common }
-      : { type: "addTaskAtProjectStart", projectId: projectId(state, item.project), ...common },
-    ...(item.notes ? [{ type: "setNotes", id, notes: item.notes }] : []),
-    ...(item.minutes != null ? [{ type: "setEstimatedMinutesMany", ids: [id], minutes: item.minutes }] : []),
-  ];
-}
-
 /**
  * The commands to send, or an error before anything is sent. The app skips a
  * command whose id it doesn't know and runs the rest, which leaves half a
  * request done: so every id is looked up here first, and one that is missing
  * stops them all.
  */
-export function prepare(state, request, freshId) {
-  const items = Array.isArray(request) ? request : [request];
-  const commands = items.flatMap((item) => (item?.type === "newTask" ? newTask(state, item, freshId) : [item]));
+export function prepare(state, request) {
+  const commands = Array.isArray(request) ? request : [request];
   const known = new Set([
     ...[...walk(state.tasks)].map(({ t }) => t.id),
     ...state.projects.map((p) => p.id),
