@@ -126,19 +126,24 @@ export async function retryStale<T>(attempt: () => Promise<T>): Promise<T> {
 // ----------------------------------------------------------- Firestore
 
 /** A Firestore REST value ({"stringValue": …}), kept as it came unless it is the one that changes. */
-export type FsValue = Record<string, unknown>;
+export type FsValue =
+  | { stringValue: string }
+  | { integerValue: string }
+  | { doubleValue: number }
+  | { booleanValue: boolean }
+  | { nullValue: null }
+  | { timestampValue: string }
+  | { arrayValue: { values?: FsValue[] } }
+  | { mapValue: { fields?: Record<string, FsValue> } };
 export interface FsDocument {
   fields: Record<string, FsValue>;
   updateTime: string;
 }
 
-export function decode(value: unknown): unknown {
-  if (!isPlain(value)) throw new Error("Not a Firestore value.");
-  if (isPlain(value.mapValue)) {
-    return Object.fromEntries(Object.entries(mapFields(value)).map(([key, field]) => [key, decode(field)]));
-  }
-  if (isPlain(value.arrayValue)) return listItems(value).map(decode);
-  if ("integerValue" in value || "doubleValue" in value) return Number(value.integerValue ?? value.doubleValue);
+export function decode(value: FsValue): unknown {
+  if ("mapValue" in value) return Object.fromEntries(Object.entries(mapFields(value)).map(([key, field]) => [key, decode(field)]));
+  if ("arrayValue" in value) return listItems(value).map(decode);
+  if ("integerValue" in value) return Number(value.integerValue);
   if ("nullValue" in value) return null;
   return Object.values(value)[0];
 }
@@ -160,15 +165,19 @@ export function encode(value: unknown): FsValue {
 /** The items of a stored list; a field that is not there is an empty list. */
 export function listItems(value: FsValue | undefined): FsValue[] {
   if (value == null) return [];
-  if (!isPlain(value.arrayValue)) throw new Error("The cloud document does not have the expected shape.");
-  return Array.isArray(value.arrayValue.values) ? value.arrayValue.values.filter(isPlain) : [];
+  if (!("arrayValue" in value)) throw new Error("The cloud document does not have the expected shape.");
+  return value.arrayValue.values ?? [];
 }
 
 /** The entries of a stored map; a field that is not there is an empty map. */
 export function mapFields(value: FsValue | undefined): Record<string, FsValue> {
-  const fields = isPlain(value?.mapValue) && isPlain(value.mapValue.fields) ? value.mapValue.fields : {};
-  return Object.fromEntries(Object.entries(fields).filter((entry): entry is [string, FsValue] => isPlain(entry[1])));
+  if (value == null) return {};
+  if (!("mapValue" in value)) throw new Error("The cloud document does not have the expected shape.");
+  return value.mapValue.fields ?? {};
 }
+
+const isDocument = (value: unknown): value is { updateTime: string; fields?: Record<string, FsValue> } =>
+  isPlain(value) && typeof value.updateTime === "string" && (value.fields === undefined || isPlain(value.fields));
 
 /** The same data written the same way, whatever the order of its keys. */
 function canonical(value: unknown): string {
@@ -236,8 +245,8 @@ export function cloudDocument(options: { app: string; project: string; path: str
     }
     if (!response.ok) throw new Error(`Firestore ${response.status}: ${text.slice(0, 300)}`);
     const parsed: unknown = JSON.parse(text);
-    if (!isPlain(parsed) || typeof parsed.updateTime !== "string") throw new Error("Unexpected answer from Firestore.");
-    return { updateTime: parsed.updateTime, fields: mapFields({ mapValue: { fields: parsed.fields } }) };
+    if (!isDocument(parsed)) throw new Error("Unexpected answer from Firestore.");
+    return { updateTime: parsed.updateTime, fields: parsed.fields ?? {} };
   }
 
   /** The whole document takes a while to download: one already here is good while its update time is still the current one. */
@@ -287,7 +296,8 @@ export interface Tool {
   name: string;
   description: string;
   inputSchema: object;
-  readOnly?: boolean;
+  /** What the client may tell the person before it runs (readOnlyHint, destructiveHint…). */
+  annotations?: object;
   /** The answer, as short text. An error means nothing was written, and says what to fix. */
   run: (args: unknown) => Promise<string>;
 }
@@ -325,12 +335,7 @@ export async function answer(connector: Connector, method: string, params: Plain
       return {};
     case "tools/list":
       return {
-        tools: connector.tools.map(({ name, description, inputSchema, readOnly }) => ({
-          name,
-          description,
-          inputSchema,
-          ...(readOnly === true ? { annotations: { readOnlyHint: true } } : {}),
-        })),
+        tools: connector.tools.map(({ name, description, inputSchema, annotations }) => ({ name, description, inputSchema, annotations })),
       };
     case "tools/call":
       try {

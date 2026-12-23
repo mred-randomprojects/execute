@@ -60,7 +60,7 @@ const TOOLS: Tool[] = [
       },
       additionalProperties: false,
     },
-    readOnly: true,
+    annotations: { readOnlyHint: true },
     run: async (raw) => {
       const args = new Args(raw, ["queries", "lists", "closed", "limit"]);
       const queries = args.texts("queries") ?? [];
