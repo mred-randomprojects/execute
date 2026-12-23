@@ -18,7 +18,7 @@ User manual: `README.md`. Recent work: `tail -n 20 bitacora.md`.
 | Phone UI | `src/viewer/ReadOnlyApp.tsx` (sections, capture), `PhoneNav.tsx` (bottom bar: Today, Habits, Later, All), `PhoneHabits.tsx`, `TaskSheet.tsx`; rows are the shared `src/components/TaskRow.tsx` with `ed.touch` | — |
 | Habits and KPIs | `src/store/habits.ts`, `src/views/HabitsView.tsx` | `docs/habits.md` |
 | Scheduling, dates, recurrence | `src/store/dates.ts`, `when.ts`, `recurrence.ts` | `docs/scheduling.md` |
-| Agent socket / task queue scripts | `electron/agent.cjs`, `scripts/agent*.mjs` | — |
+| Claude's scripts: `agent-queue.mjs` (the review's queue), `agent-find.mjs "words" …` (search, whole notes), `agent.mjs` (writes: the app's commands plus `newTask`; ids and dates are checked before anything is sent, store copied to `agent-backups/`) | `scripts/agent*.mjs`, `electron/agent.cjs` (socket), `src/store/agent.ts` (what is allowed) | `EXECUTE_DATA` points them at a copy; `scripts/agent.test.mjs` runs them end to end |
 | Themes | `src/theme.css` (default Carbon, dark; theme is per device, not synced). Sharp edges: `tailwind.config.ts` sets every radius to 0, `full` included | — |
 | Desktop window: frameless with square corners (macOS allows them only without a frame, so no native full screen); the app draws close/minimize/zoom | `electron/main.cjs` (`createWindow`, `window:control`), `src/components/WindowButtons.tsx` | — |
 | Project colours: the stored hex is a key; draw with `projectPaint`, never `project.color` | `src/types.ts` | — |
