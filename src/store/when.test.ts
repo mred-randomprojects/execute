@@ -193,6 +193,23 @@ describe("parseWhenDates — explicit dates", () => {
     expect(parseWhenDates("mar 1", TODAY)).toEqual(["2027-03-01"]);
   });
 
+  it("finds the next real leap day when the year is omitted", () => {
+    for (const query of ["feb 29", "29th of February", "2/29", "29/2"]) {
+      expect(parseWhenDates(query, TODAY)).toEqual(["2028-02-29"]);
+    }
+    expect(parseWhenDates("feb 29", "2028-02-29")).toEqual(["2028-02-29"]);
+    expect(parseWhenDates("feb 29", "2028-03-01")).toEqual(["2032-02-29"]);
+    expect(parseWhenDates("feb 29", "2096-03-01")).toEqual(["2104-02-29"]);
+  });
+
+  it("keeps an explicit year and never drops an invalid day to suggest the 1st", () => {
+    expect(parseWhenDates("Feb 2027", TODAY)).toEqual(["2027-02-01"]);
+    expect(parseWhenDates("Feb 29 2028", TODAY)).toEqual(["2028-02-29"]);
+    for (const query of ["Feb 29 2027", "2/29/27", "Feb 32 2027", "0 Feb 2027", "Feb 30"]) {
+      expect(parseWhenDates(query, TODAY)).toEqual([]);
+    }
+  });
+
   it("offers both readings of an ambiguous slash date, month/day first", () => {
     expect(parseWhenDates("4/5", TODAY)).toEqual(["2027-04-05", "2027-05-04"]);
   });
