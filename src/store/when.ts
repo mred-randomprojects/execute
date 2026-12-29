@@ -232,12 +232,16 @@ function makeISO(year: number, month: number, day: number): ISODate | null {
   return toISO(new Date(year, month - 1, day));
 }
 
-/** A bare month/day means the next one that hasn't passed: this year, else next. */
+/** A bare month/day means the next occurrence that hasn't passed. */
 function resolveYear(today: ISODate, month: number, day: number): ISODate | null {
   const year = parseISO(today).getFullYear();
-  const thisYear = makeISO(year, month, day);
-  if (thisYear != null && thisYear >= today) return thisYear;
-  return makeISO(year + 1, month, day);
+  // Leap days can be eight years apart when a century year is skipped (2096 → 2104).
+  const lastYear = year + (month === 2 && day === 29 ? 8 : 1);
+  for (let y = year; y <= lastYear; y++) {
+    const candidate = makeISO(y, month, day);
+    if (candidate != null && candidate >= today) return candidate;
+  }
+  return null;
 }
 
 /**
@@ -512,7 +516,8 @@ export function parseWhenDates(query: string, today: ISODate): ISODate[] {
       push(year != null ? makeISO(year, month, days[0]) : resolveYear(today, month, days[0]));
       return out;
     }
-    if (month != null && days.length === 0 && year != null) {
+    // Only a month and year imply the 1st. Don't discard an invalid day ("Feb 32 2027").
+    if (month != null && rest.length === 1 && year != null) {
       push(makeISO(year, month, 1));
       return out;
     }
