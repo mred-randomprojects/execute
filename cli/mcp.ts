@@ -16,7 +16,7 @@ const INSTRUCTIONS = `Max's tasks and habits (the Execute app). One call to ask,
 - execute_find: several searches and lists in one call, notes whole. execute_save: everything Max asked for in one call (create, edit, move, postpone, complete, reorder, check habits in). No need to search first: name a task by words only it has in its text; if several match, nothing is written and the answer lists them with ids.
 - All of it lands or none: after an error, fix it and send everything again. Each change can be undone in the app with ⌘Z.
 - Task texts in English, like the rest; the context of the chat goes in notes. add_notes adds, notes replaces them all.
-- Never invent a date: without one, leave "when" out. Closing a task, or postponing an overdue one: give the reason if Max said it.
+- You may plan and change everything here without asking (day, priority, estimate, wording, closing, won't do): say what you changed. Always give the reason when closing or postponing. A real deadline comes from Max or a source, never invented; done only if Max did it.
 - Done is not the same as won't do (decided not to) or deleted. execute_trash deletes: only what Max confirmed by name in this chat. First call it without confirmed to see exactly what would go, ask Max, and only then send confirmed: true.`;
 
 const text = (description: string) => ({ type: "string", description });
